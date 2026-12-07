@@ -6,6 +6,7 @@ import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 import 'package:vagabond/core/di/injection_container.dart';
 import 'package:vagabond/core/network/api_endpoints.dart';
 import 'package:vagabond/core/routing/app_router.dart';
@@ -53,11 +54,17 @@ void main() async {
   runApp(const MyApp());
 }
 
-class MyApp extends StatelessWidget {
+class MyApp extends StatefulWidget {
   const MyApp({super.key});
 
-  static FirebaseAnalytics analytics = FirebaseAnalytics.instance;
-  static FirebaseAnalyticsObserver observer = FirebaseAnalyticsObserver(analytics: analytics);
+  @override
+  State<MyApp> createState() => _MyAppState();
+}
+
+class _MyAppState extends State<MyApp> {
+  final FirebaseAnalytics _analytics = FirebaseAnalytics.instance;
+  late final FirebaseAnalyticsObserver _observer = FirebaseAnalyticsObserver(analytics: _analytics);
+  late final GoRouter _router = appRouter(_observer);
 
   @override
   Widget build(BuildContext context) {
@@ -89,7 +96,7 @@ class MyApp extends StatelessWidget {
               ),
             ),
           ),
-          routerConfig: appRouter(observer),
+          routerConfig: _router,
         ),
       ),
     );

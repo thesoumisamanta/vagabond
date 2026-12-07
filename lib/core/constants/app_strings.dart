@@ -227,4 +227,31 @@ class AppStrings {
   static const String chatNoConversations = 'No conversations yet.';
   static const String chatSentMediaMessage = 'Sent a media message';
   static const String chatNoMessagesYet = 'No messages yet';
+
+  // Help & Support Strings
+  static const String supportTitle = 'Help & Support';
+  static const String supportContactTab = 'Contact Us';
+  static const String supportTicketsTab = 'My Tickets';
+  static const String supportHeaderTitle = 'Need help with Vagabond?';
+  static const String supportHeaderSubtitle =
+      'Send us a message and our support team will reply within 24 to 48 hours.';
+  static const String supportNameLabel = 'Full Name';
+  static const String supportNameHint = 'Enter your name';
+  static const String supportNameValidation = 'Name must be between 2 and 100 characters';
+  static const String supportEmailLabel = 'Email Address';
+  static const String supportEmailHint = 'Enter your email';
+  static const String supportEmailValidation = 'Please enter a valid email address';
+  static const String supportSubjectLabel = 'Subject';
+  static const String supportSubjectHint = 'Briefly describe your issue';
+  static const String supportSubjectValidation = 'Subject must be between 3 and 200 characters';
+  static const String supportPriorityLabel = 'Priority';
+  static const String supportMessageLabel = 'Message';
+  static const String supportMessageHint = 'Tell us more details about how we can help...';
+  static const String supportMessageValidation = 'Message must be between 5 and 5000 characters';
+  static const String supportSubmitButton = 'Submit Request';
+  static const String supportNoTickets = 'No support tickets yet';
+  static const String supportNoTicketsSubtitle =
+      'Any support inquiries you submit will appear here so you can track updates.';
+  static const String supportTeamResponseLabel = 'Support Team Response';
+  static const String supportHasResponse = 'Reply available';
 }

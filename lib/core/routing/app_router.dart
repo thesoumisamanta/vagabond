@@ -12,6 +12,7 @@ import 'package:vagabond/features/auth/presentation/screens/privacy_settings_scr
 import 'package:vagabond/features/dashboard/presentation/screens/dashboard_screen.dart';
 import 'package:vagabond/features/legal/presentation/screens/privacy_policy_screen.dart';
 import 'package:vagabond/features/legal/presentation/screens/terms_and_conditions_screen.dart';
+import 'package:vagabond/features/support/presentation/screens/help_support_screen.dart';
 import 'package:vagabond/features/post/presentation/screens/add_post_screen.dart';
 import 'package:vagabond/features/post/presentation/screens/post_details_screen.dart';
 import 'package:vagabond/features/post/presentation/bloc/post_bloc.dart';
@@ -50,6 +51,7 @@ GoRouter appRouter(FirebaseAnalyticsObserver observer) => GoRouter(
     GoRoute(path: '/privacy-settings', builder: (context, state) => const PrivacySettingsScreen()),
     GoRoute(path: '/privacy-policy', builder: (context, state) => const PrivacyPolicyScreen()),
     GoRoute(path: '/terms-and-conditions', builder: (context, state) => const TermsAndConditionsScreen()),
+    GoRoute(path: '/help-support', builder: (context, state) => const HelpSupportScreen()),
     GoRoute(path: '/add-post', builder: (context, state) => const AddPostScreen()),
     GoRoute(path: '/create-story', builder: (context, state) => const CreateStoryScreen()),
     GoRoute(
