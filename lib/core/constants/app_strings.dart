@@ -43,6 +43,8 @@ class AppStrings {
   static const String loginDontHaveAccount = "Don't have an account? ";
   static const String loginRegisterLink = 'Register';
   static const String loginSuccessMessage = 'Login successful';
+  static const String orContinueWith = 'or';
+  static const String continueWithGoogle = 'Continue with Google';
 
   // Change Password Screen Strings
   static const String changePasswordTitle = 'Change Password';

@@ -4,6 +4,7 @@ class ApiEndpoints {
   static String baseUrl = '';
   static const String register = 'auth/register';
   static const String login = 'auth/login';
+  static const String googleLogin = 'auth/google';
   static const String me = 'auth/me';
   static const String logout = 'auth/logout';
   static const String deleteAccount = 'users/account';

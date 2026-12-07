@@ -10,6 +10,7 @@ import 'package:vagabond/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:vagabond/features/auth/presentation/bloc/auth_event.dart';
 import 'package:vagabond/features/auth/presentation/bloc/auth_state.dart';
 import 'package:vagabond/features/auth/presentation/widgets/auth_header.dart';
+import 'package:vagabond/features/auth/presentation/widgets/google_auth_button.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -23,6 +24,7 @@ class _LoginScreenState extends State<LoginScreen> {
   final _usernameController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _obscurePassword = true;
+  bool _isGoogleAuth = false;
 
   @override
   void dispose() {
@@ -35,6 +37,9 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget build(BuildContext context) {
     return BlocConsumer<AuthBloc, AuthState>(
       listener: (context, state) {
+        if (state is! AuthLoading && _isGoogleAuth) {
+          setState(() => _isGoogleAuth = false);
+        }
         if (state is AuthProfileSuccess) {
           CustomSnackBar.showSuccess(context, AppStrings.loginSuccessMessage);
           context.go('/dashboard');
@@ -45,6 +50,8 @@ class _LoginScreenState extends State<LoginScreen> {
       },
       builder: (context, state) {
         final isLoading = state is AuthLoading;
+        final isCredentialsLoading = isLoading && !_isGoogleAuth;
+        final isGoogleLoading = isLoading && _isGoogleAuth;
 
         return Scaffold(
           body: Container(
@@ -117,16 +124,27 @@ class _LoginScreenState extends State<LoginScreen> {
                           const SizedBox(height: 32),
                           CustomButton(
                             text: AppStrings.loginButton,
-                            isLoading: isLoading,
+                            isLoading: isCredentialsLoading,
+                            onPressed: isLoading
+                                ? null
+                                : () {
+                                    if (_formKey.currentState!.validate()) {
+                                      setState(() => _isGoogleAuth = false);
+                                      context.read<AuthBloc>().add(
+                                        LoginRequested(
+                                          emailOrUsername: _usernameController.text.trim(),
+                                          password: _passwordController.text.trim(),
+                                        ),
+                                      );
+                                    }
+                                  },
+                          ),
+                          GoogleAuthButton(
+                            isLoading: isGoogleLoading,
+                            disabled: isLoading,
                             onPressed: () {
-                              if (_formKey.currentState!.validate()) {
-                                context.read<AuthBloc>().add(
-                                  LoginRequested(
-                                    emailOrUsername: _usernameController.text.trim(),
-                                    password: _passwordController.text.trim(),
-                                  ),
-                                );
-                              }
+                              setState(() => _isGoogleAuth = true);
+                              context.read<AuthBloc>().add(const GoogleLoginRequested());
                             },
                           ),
                           const SizedBox(height: 24),

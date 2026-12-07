@@ -4,6 +4,7 @@ import 'package:get_it/get_it.dart';
 import 'package:pretty_dio_logger/pretty_dio_logger.dart';
 import 'package:vagabond/core/network/api_client.dart';
 import 'package:vagabond/core/network/api_endpoints.dart';
+import 'package:vagabond/core/services/google_sign_in_service.dart';
 import 'package:vagabond/core/services/storage_service.dart';
 import 'package:vagabond/features/auth/data/datasources/auth_remote_datasource.dart';
 import 'package:vagabond/features/auth/data/repositories/auth_repository_impl.dart';
@@ -42,9 +43,10 @@ import 'package:vagabond/features/notification/presentation/bloc/notification_bl
 final sl = GetIt.instance;
 
 Future<void> initDependencyInjection() async {
-  // Core - Storage
+  // Core - Storage & Google Sign-In
   sl.registerLazySingleton<FlutterSecureStorage>(() => const FlutterSecureStorage());
   sl.registerLazySingleton<StorageService>(() => StorageService(secureStorage: sl()));
+  sl.registerLazySingleton<GoogleSignInService>(() => GoogleSignInService());
 
   // Core - Dio
   sl.registerLazySingleton<Dio>(() {
@@ -80,7 +82,13 @@ Future<void> initDependencyInjection() async {
   sl.registerLazySingleton<AuthRemoteDataSource>(() => AuthRemoteDataSourceImpl(apiClient: sl()));
 
   // Repositories
-  sl.registerLazySingleton<AuthRepository>(() => AuthRepositoryImpl(remoteDataSource: sl(), storageService: sl()));
+  sl.registerLazySingleton<AuthRepository>(
+    () => AuthRepositoryImpl(
+      remoteDataSource: sl(),
+      storageService: sl(),
+      googleSignInService: sl(),
+    ),
+  );
 
   // Blocs
   sl.registerFactory<AuthBloc>(() => AuthBloc(authRepository: sl(), storageService: sl()));

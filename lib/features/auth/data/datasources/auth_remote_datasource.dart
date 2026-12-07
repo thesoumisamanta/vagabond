@@ -13,6 +13,13 @@ abstract class AuthRemoteDataSource {
 
   Future<Map<String, dynamic>> login({required String emailOrUsername, required String password});
 
+  Future<Map<String, dynamic>> googleLogin({
+    String? idToken,
+    String? accessToken,
+    String accountType = 'personal',
+    String? fcmToken,
+  });
+
   Future<UserModel> getProfile();
 
   Future<Map<String, dynamic>> logout();
@@ -55,6 +62,25 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     final response = await apiClient.post(
       ApiEndpoints.login,
       data: {'emailOrUsername': emailOrUsername, 'password': password},
+    );
+    return response.data as Map<String, dynamic>;
+  }
+
+  @override
+  Future<Map<String, dynamic>> googleLogin({
+    String? idToken,
+    String? accessToken,
+    String accountType = 'personal',
+    String? fcmToken,
+  }) async {
+    final response = await apiClient.post(
+      ApiEndpoints.googleLogin,
+      data: {
+        'idToken': ?idToken,
+        'accessToken': ?accessToken,
+        'accountType': accountType.toLowerCase(),
+        if (fcmToken != null && fcmToken.isNotEmpty) 'fcmToken': fcmToken,
+      },
     );
     return response.data as Map<String, dynamic>;
   }

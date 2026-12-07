@@ -10,6 +10,7 @@ import 'package:vagabond/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:vagabond/features/auth/presentation/bloc/auth_event.dart';
 import 'package:vagabond/features/auth/presentation/bloc/auth_state.dart';
 import 'package:vagabond/features/auth/presentation/widgets/auth_header.dart';
+import 'package:vagabond/features/auth/presentation/widgets/google_auth_button.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -25,7 +26,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _usernameController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
-  String _accountType = AppStrings.registerAccountTypePersonal; // Default value
+  String _accountType = AppStrings.registerAccountTypePersonal;
+  bool _isGoogleAuth = false; // Default value
   bool _obscurePassword = true;
   bool _obscureConfirmPassword = true;
 
@@ -43,15 +45,23 @@ class _RegisterScreenState extends State<RegisterScreen> {
   Widget build(BuildContext context) {
     return BlocConsumer<AuthBloc, AuthState>(
       listener: (context, state) {
+        if (state is! AuthLoading && _isGoogleAuth) {
+          setState(() => _isGoogleAuth = false);
+        }
         if (state is AuthRegisterSuccess) {
           CustomSnackBar.showSuccess(context, state.message);
           context.go('/login');
+        } else if (state is AuthProfileSuccess) {
+          CustomSnackBar.showSuccess(context, AppStrings.loginSuccessMessage);
+          context.go('/dashboard');
         } else if (state is AuthFailure) {
           CustomSnackBar.showError(context, state.error);
         }
       },
       builder: (context, state) {
         final isLoading = state is AuthLoading;
+        final isFormLoading = isLoading && !_isGoogleAuth;
+        final isGoogleLoading = isLoading && _isGoogleAuth;
 
         return Scaffold(
           body: Container(
@@ -228,19 +238,32 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           const SizedBox(height: 32),
                           CustomButton(
                             text: AppStrings.registerButton,
-                            isLoading: isLoading,
+                            isLoading: isFormLoading,
+                            onPressed: isLoading
+                                ? null
+                                : () {
+                                    if (_formKey.currentState!.validate()) {
+                                      setState(() => _isGoogleAuth = false);
+                                      context.read<AuthBloc>().add(
+                                        RegisterRequested(
+                                          email: _emailController.text.trim(),
+                                          username: _usernameController.text.trim(),
+                                          password: _passwordController.text.trim(),
+                                          fullName: _fullNameController.text.trim(),
+                                          accountType: _accountType,
+                                        ),
+                                      );
+                                    }
+                                  },
+                          ),
+                          GoogleAuthButton(
+                            isLoading: isGoogleLoading,
+                            disabled: isLoading,
                             onPressed: () {
-                              if (_formKey.currentState!.validate()) {
-                                context.read<AuthBloc>().add(
-                                  RegisterRequested(
-                                    email: _emailController.text.trim(),
-                                    username: _usernameController.text.trim(),
-                                    password: _passwordController.text.trim(),
-                                    fullName: _fullNameController.text.trim(),
-                                    accountType: _accountType,
-                                  ),
-                                );
-                              }
+                              setState(() => _isGoogleAuth = true);
+                              context.read<AuthBloc>().add(
+                                GoogleLoginRequested(accountType: _accountType.toLowerCase()),
+                              );
                             },
                           ),
                           const SizedBox(height: 24),

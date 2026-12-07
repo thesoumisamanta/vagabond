@@ -25,6 +25,12 @@ class LoginRequested extends AuthEvent {
   const LoginRequested({required this.emailOrUsername, required this.password});
 }
 
+class GoogleLoginRequested extends AuthEvent {
+  final String accountType;
+
+  const GoogleLoginRequested({this.accountType = 'personal'});
+}
+
 class AppStarted extends AuthEvent {
   const AppStarted();
 }

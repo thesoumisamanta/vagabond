@@ -1,3 +1,5 @@
+import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:vagabond/core/services/google_sign_in_service.dart';
 import 'package:vagabond/core/services/storage_service.dart';
 import 'package:vagabond/features/auth/domain/entities/login_result.dart';
 import 'package:vagabond/features/auth/domain/entities/user.dart';
@@ -7,32 +9,72 @@ import 'package:vagabond/features/auth/data/datasources/auth_remote_datasource.d
 class AuthRepositoryImpl implements AuthRepository {
   final AuthRemoteDataSource remoteDataSource;
   final StorageService storageService;
+  final GoogleSignInService googleSignInService;
 
-  AuthRepositoryImpl({required this.remoteDataSource, required this.storageService});
+  AuthRepositoryImpl({
+    required this.remoteDataSource,
+    required this.storageService,
+    required this.googleSignInService,
+  });
+
+  Future<LoginResult> _handleTokenResponse(
+    Map<String, dynamic> response, {
+    required String fallbackError,
+  }) async {
+    final success = response['success'] as bool? ?? false;
+    if (!success) {
+      return LoginResult(success: false, message: response['message'] as String? ?? fallbackError);
+    }
+
+    final data = response['data'] as Map<String, dynamic>?;
+    final accessToken = data?['accessToken'] as String? ?? '';
+    final refreshToken = data?['refreshToken'] as String? ?? '';
+
+    await storageService.saveAccessToken(accessToken);
+    await storageService.saveRefreshToken(refreshToken);
+
+    return LoginResult(
+      success: true,
+      accessToken: accessToken,
+      refreshToken: refreshToken,
+      message: response['message'] as String?,
+    );
+  }
+
+  Future<String?> _getFcmTokenSafely() async {
+    try {
+      return await FirebaseMessaging.instance.getToken();
+    } catch (_) {
+      return null;
+    }
+  }
 
   @override
   Future<LoginResult> login(String emailOrUsername, String password) async {
     try {
       final response = await remoteDataSource.login(emailOrUsername: emailOrUsername, password: password);
+      return await _handleTokenResponse(response, fallbackError: 'Invalid credentials');
+    } catch (e) {
+      rethrow;
+    }
+  }
 
-      final success = response['success'] as bool? ?? false;
-      if (success) {
-        final data = response['data'] as Map<String, dynamic>?;
-        final accessToken = data?['accessToken'] as String? ?? '';
-        final refreshToken = data?['refreshToken'] as String? ?? '';
-
-        await storageService.saveAccessToken(accessToken);
-        await storageService.saveRefreshToken(refreshToken);
-
-        return LoginResult(
-          success: true,
-          accessToken: accessToken,
-          refreshToken: refreshToken,
-          message: response['message'] as String?,
-        );
-      } else {
-        return LoginResult(success: false, message: response['message'] as String? ?? 'Invalid credentials');
+  @override
+  Future<LoginResult> loginWithGoogle({String accountType = 'personal'}) async {
+    try {
+      final googleResult = await googleSignInService.signIn();
+      if (googleResult == null) {
+        return const LoginResult(success: false, cancelled: true);
       }
+
+      final fcmToken = await _getFcmTokenSafely();
+      final response = await remoteDataSource.googleLogin(
+        idToken: googleResult.idToken,
+        accessToken: googleResult.accessToken,
+        accountType: accountType,
+        fcmToken: fcmToken,
+      );
+      return await _handleTokenResponse(response, fallbackError: 'Google login failed');
     } catch (e) {
       rethrow;
     }
@@ -78,6 +120,7 @@ class AuthRepositoryImpl implements AuthRepository {
     } catch (_) {
       // Ignore remote logout failure to ensure local session is always cleared
     } finally {
+      await googleSignInService.signOut();
       await storageService.clearAll();
     }
   }
@@ -86,6 +129,7 @@ class AuthRepositoryImpl implements AuthRepository {
   Future<void> deleteAccount({required String password}) async {
     try {
       await remoteDataSource.deleteAccount(password: password);
+      await googleSignInService.signOut();
       await storageService.clearAll();
     } catch (e) {
       rethrow;

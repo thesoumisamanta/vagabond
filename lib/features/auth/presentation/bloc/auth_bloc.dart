@@ -1,5 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:vagabond/core/services/storage_service.dart';
+import 'package:vagabond/features/auth/domain/entities/login_result.dart';
 import 'package:vagabond/features/auth/domain/entities/user.dart';
 import 'package:vagabond/features/auth/domain/repositories/auth_repository.dart';
 import 'package:vagabond/features/auth/presentation/bloc/auth_event.dart';
@@ -13,6 +14,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   AuthBloc({required this.authRepository, required this.storageService}) : super(AuthInitial()) {
     on<RegisterRequested>(_onRegisterRequested);
     on<LoginRequested>(_onLoginRequested);
+    on<GoogleLoginRequested>(_onGoogleLoginRequested);
     on<AppStarted>(_onAppStarted);
     on<LogoutRequested>(_onLogoutRequested);
     on<DeleteAccountRequested>(_onDeleteAccountRequested);
@@ -36,22 +38,46 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     }
   }
 
-  Future<void> _onLoginRequested(LoginRequested event, Emitter<AuthState> emit) async {
+  Future<void> _authenticateAndLoadProfile(
+    Emitter<AuthState> emit,
+    Future<LoginResult> Function() authenticate, {
+    required String fallbackError,
+  }) async {
     emit(AuthLoading());
     try {
-      final result = await authRepository.login(event.emailOrUsername, event.password);
+      final result = await authenticate();
+
+      if (result.cancelled) {
+        emit(AuthUnauthenticated());
+        return;
+      }
 
       if (result.success) {
-        // Fetch profile details
         final user = await authRepository.getProfile();
         currentUser = user;
         emit(AuthProfileSuccess(user: user));
       } else {
-        emit(AuthFailure(error: result.message ?? 'Invalid credentials'));
+        emit(AuthFailure(error: result.message ?? fallbackError));
       }
     } catch (e) {
       emit(AuthFailure(error: e.toString().replaceAll('Exception: ', '')));
     }
+  }
+
+  Future<void> _onLoginRequested(LoginRequested event, Emitter<AuthState> emit) {
+    return _authenticateAndLoadProfile(
+      emit,
+      () => authRepository.login(event.emailOrUsername, event.password),
+      fallbackError: 'Invalid credentials',
+    );
+  }
+
+  Future<void> _onGoogleLoginRequested(GoogleLoginRequested event, Emitter<AuthState> emit) {
+    return _authenticateAndLoadProfile(
+      emit,
+      () => authRepository.loginWithGoogle(accountType: event.accountType),
+      fallbackError: 'Google login failed',
+    );
   }
 
   Future<void> _onAppStarted(AppStarted event, Emitter<AuthState> emit) async {
