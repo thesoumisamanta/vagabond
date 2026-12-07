@@ -44,7 +44,9 @@ class MenuScreen extends StatelessWidget {
                 MenuListItem(
                   icon: Icons.help_outline_rounded,
                   title: AppStrings.menuHelpSupport,
-                  onTap: () => context.push('/help-support'),
+                  onTap: () {
+                    // Help action
+                  },
                 ),
                 _buildDivider(),
                 MenuListItem(

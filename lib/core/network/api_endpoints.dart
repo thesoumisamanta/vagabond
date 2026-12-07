@@ -3,8 +3,6 @@ class ApiEndpoints {
 
   static String baseUrl = '';
   static const String register = 'auth/register';
-  static const String verifyOtp = 'auth/verify-email-otp';
-  static const String resendOtp = 'auth/resend-email-otp';
   static const String login = 'auth/login';
   static const String me = 'auth/me';
   static const String logout = 'auth/logout';
@@ -17,12 +15,6 @@ class ApiEndpoints {
   static const String stories = 'stories';
   static const String followingStories = 'stories/following';
   static const String updatePrivacySettings = 'users/settings/privacy';
-  static const String updateProfile = 'users/profile';
   static const String chats = 'chats';
   static const String notifications = 'notifications';
-  static const String supportContact = 'support/contact';
-  static const String supportTickets = 'support/tickets';
-  static const String forgotPassword = 'auth/forgot-password';
-  static const String verifyResetOtp = 'auth/verify-otp';
-  static const String resetPassword = 'auth/reset-password';
 }

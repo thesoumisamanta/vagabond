@@ -1,19 +1,29 @@
-import 'package:vagabond/features/legal/domain/entities/legal_section.dart';
-
 class TermsAndConditions {
   final String title;
   final String effectiveDate;
-  final String? lastUpdated;
   final String version;
-  final String? introduction;
-  final List<LegalSection> sections;
+  final TermsAndConditionsContent content;
 
   const TermsAndConditions({
     required this.title,
     required this.effectiveDate,
-    this.lastUpdated,
     required this.version,
-    this.introduction,
-    required this.sections,
+    required this.content,
+  });
+}
+
+class TermsAndConditionsContent {
+  final String introduction;
+  final List<String> userAccounts;
+  final List<String> contentGuidelines;
+  final String termination;
+  final String governingLaw;
+
+  const TermsAndConditionsContent({
+    required this.introduction,
+    required this.userAccounts,
+    required this.contentGuidelines,
+    required this.termination,
+    required this.governingLaw,
   });
 }

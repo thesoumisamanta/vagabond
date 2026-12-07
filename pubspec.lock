@@ -1034,6 +1034,13 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "4.6.0"
+  vagabonbd_ui_package:
+    dependency: "direct main"
+    description:
+      path: "../vagabonbd_ui_package"
+      relative: true
+    source: path
+    version: "0.0.1"
   vector_math:
     dependency: transitive
     description:

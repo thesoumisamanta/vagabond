@@ -38,9 +38,6 @@ class _LoginScreenState extends State<LoginScreen> {
         if (state is AuthProfileSuccess) {
           CustomSnackBar.showSuccess(context, AppStrings.loginSuccessMessage);
           context.go('/dashboard');
-        } else if (state is AuthLoginRequiresVerification) {
-          CustomSnackBar.showWarning(context, state.message);
-          context.go('/otp?email=${Uri.encodeComponent(state.email)}');
         } else if (state is AuthFailure) {
           debugPrint(state.error);
           CustomSnackBar.showError(context, state.error);
@@ -117,23 +114,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               return null;
                             },
                           ),
-                          const SizedBox(height: 8),
-                          Align(
-                            alignment: Alignment.centerRight,
-                            child: GestureDetector(
-                              onTap: () {
-                                context.push('/forgot-password');
-                              },
-                              child: const Text(
-                                AppStrings.loginForgotPassword,
-                                style: TextStyle(
-                                  color: Color(0xFF6366F1),
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 24),
+                          const SizedBox(height: 32),
                           CustomButton(
                             text: AppStrings.loginButton,
                             isLoading: isLoading,

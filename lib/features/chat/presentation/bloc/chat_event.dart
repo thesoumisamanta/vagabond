@@ -14,16 +14,6 @@ class DisconnectSocketRequested extends ChatEvent {
   const DisconnectSocketRequested();
 }
 
-class JoinChatRequested extends ChatEvent {
-  final String chatId;
-  const JoinChatRequested({required this.chatId});
-}
-
-class LeaveChatRequested extends ChatEvent {
-  final String chatId;
-  const LeaveChatRequested({required this.chatId});
-}
-
 class GetOrCreateChatRequested extends ChatEvent {
   final String userId;
   const GetOrCreateChatRequested({required this.userId});
@@ -35,47 +25,26 @@ class GetInboxChatsRequested extends ChatEvent {
 
 class GetChatMessagesRequested extends ChatEvent {
   final String chatId;
-  final String? before;
-  final bool isLoadMore;
+  final int page;
   final Chat? chat;
-  const GetChatMessagesRequested({
-    required this.chatId,
-    this.before,
-    this.isLoadMore = false,
-    this.chat,
-  });
+  const GetChatMessagesRequested({required this.chatId, this.page = 1, this.chat});
 }
 
 class SendTextMessageRequested extends ChatEvent {
   final String chatId;
   final String text;
-  final String? replyToId;
   final String? sharedPostId;
   final String? sharedStoryId;
 
-  const SendTextMessageRequested({
-    required this.chatId,
-    required this.text,
-    this.replyToId,
-    this.sharedPostId,
-    this.sharedStoryId,
-  });
+  const SendTextMessageRequested({required this.chatId, required this.text, this.sharedPostId, this.sharedStoryId});
 }
 
 class SendMediaMessageRequested extends ChatEvent {
   final String chatId;
   final File media;
   final String? text;
-  final String? replyToId;
-  final String? messageType;
 
-  const SendMediaMessageRequested({
-    required this.chatId,
-    required this.media,
-    this.text,
-    this.replyToId,
-    this.messageType,
-  });
+  const SendMediaMessageRequested({required this.chatId, required this.media, this.text});
 }
 
 class AcceptMessageRequestRequested extends ChatEvent {
@@ -99,7 +68,6 @@ class ReactMessageRequested extends ChatEvent {
   final String userId;
   final String username;
   final String fullName;
-
   const ReactMessageRequested({
     required this.messageId,
     required this.emoji,
@@ -114,48 +82,16 @@ class DeleteMessageRequested extends ChatEvent {
   const DeleteMessageRequested({required this.messageId});
 }
 
-class ClearChatRequested extends ChatEvent {
-  final String chatId;
-  const ClearChatRequested({required this.chatId});
-}
-
-class SearchChatMessagesRequested extends ChatEvent {
-  final String chatId;
-  final String query;
-  const SearchChatMessagesRequested({required this.chatId, required this.query});
-}
-
-class ClearSearchRequested extends ChatEvent {
-  const ClearSearchRequested();
-}
-
 class TypingStatusChanged extends ChatEvent {
   final String chatId;
   final bool isTyping;
   const TypingStatusChanged({required this.chatId, required this.isTyping});
 }
 
-class CheckUserPresenceRequested extends ChatEvent {
-  final String targetUserId;
-  const CheckUserPresenceRequested({required this.targetUserId});
-}
-
 // Socket Event updates
 class MessageReceived extends ChatEvent {
   final Message message;
-  final String chatId;
-  const MessageReceived({required this.message, required this.chatId});
-}
-
-class NewSentMessageReceived extends ChatEvent {
-  final Message message;
-  final String chatId;
-  const NewSentMessageReceived({required this.message, required this.chatId});
-}
-
-class MessagesDeliveredReceived extends ChatEvent {
-  final List<Map<String, dynamic>> deliveredMessages;
-  const MessagesDeliveredReceived({required this.deliveredMessages});
+  const MessageReceived({required this.message});
 }
 
 class MessageReadUpdateReceived extends ChatEvent {
@@ -166,19 +102,13 @@ class MessageReadUpdateReceived extends ChatEvent {
 
 class MessageReactedUpdateReceived extends ChatEvent {
   final String messageId;
-  final String chatId;
   final List<MessageReaction> reactions;
-  const MessageReactedUpdateReceived({
-    required this.messageId,
-    required this.chatId,
-    required this.reactions,
-  });
+  const MessageReactedUpdateReceived({required this.messageId, required this.reactions});
 }
 
 class MessageDeletedUpdateReceived extends ChatEvent {
   final String messageId;
-  final String chatId;
-  const MessageDeletedUpdateReceived({required this.messageId, required this.chatId});
+  const MessageDeletedUpdateReceived({required this.messageId});
 }
 
 class UserTypingUpdateReceived extends ChatEvent {
@@ -193,24 +123,4 @@ class UserPresenceUpdateReceived extends ChatEvent {
   final bool isOnline;
   final DateTime? lastSeen;
   const UserPresenceUpdateReceived({required this.userId, required this.isOnline, this.lastSeen});
-}
-
-class ChatClearedReceived extends ChatEvent {
-  final String chatId;
-  const ChatClearedReceived({required this.chatId});
-}
-
-class ChatRequestAcceptedReceived extends ChatEvent {
-  final String chatId;
-  const ChatRequestAcceptedReceived({required this.chatId});
-}
-
-class ChatRequestDeclinedReceived extends ChatEvent {
-  final String chatId;
-  const ChatRequestDeclinedReceived({required this.chatId});
-}
-
-class InboxChatsRefreshed extends ChatEvent {
-  final List<Chat> chats;
-  const InboxChatsRefreshed({required this.chats});
 }

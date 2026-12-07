@@ -4,40 +4,13 @@ import 'package:vagabond/core/network/api_client.dart';
 import 'package:vagabond/core/network/api_endpoints.dart';
 import 'package:vagabond/features/chat/data/models/chat_model.dart';
 
-class MessagesPaginationResponse {
-  final List<MessageModel> messages;
-  final bool hasMore;
-  final String? nextCursor;
-
-  const MessagesPaginationResponse({
-    required this.messages,
-    required this.hasMore,
-    this.nextCursor,
-  });
-}
-
 abstract class ChatRemoteDataSource {
   Future<ChatModel> getOrCreateChat({required String userId});
   Future<List<ChatModel>> getInboxChats();
-  Future<MessagesPaginationResponse> getChatMessages({
-    required String chatId,
-    String? before,
-    int limit = 50,
-  });
-  Future<MessageModel> sendMediaMessage({
-    required String chatId,
-    required File media,
-    String? text,
-    String? replyToId,
-    String? messageType,
-  });
+  Future<List<MessageModel>> getChatMessages({required String chatId, int page = 1, int limit = 50});
+  Future<MessageModel> sendMediaMessage({required String chatId, required File media, String? text});
   Future<ChatModel> acceptMessageRequest({required String chatId});
   Future<void> declineMessageRequest({required String chatId});
-  Future<void> markMessagesAsRead({required String chatId});
-  Future<void> reactMessage({required String messageId, required String emoji});
-  Future<void> deleteMessage({required String messageId});
-  Future<void> clearChatMessages({required String chatId});
-  Future<List<MessageModel>> searchChatMessages({required String chatId, required String query});
 }
 
 class ChatRemoteDataSourceImpl implements ChatRemoteDataSource {
@@ -63,51 +36,25 @@ class ChatRemoteDataSourceImpl implements ChatRemoteDataSource {
   }
 
   @override
-  Future<MessagesPaginationResponse> getChatMessages({
-    required String chatId,
-    String? before,
-    int limit = 50,
-  }) async {
-    final queryParams = <String, dynamic>{'limit': limit};
-    if (before != null && before.isNotEmpty) {
-      queryParams['before'] = before;
-    }
-
+  Future<List<MessageModel>> getChatMessages({required String chatId, int page = 1, int limit = 50}) async {
     final response = await apiClient.get(
       '${ApiEndpoints.chats}/$chatId/messages',
-      queryParameters: queryParams,
+      queryParameters: {'page': page, 'limit': limit},
     );
     final responseData = response.data as Map<String, dynamic>;
     final data = responseData['data'] as Map<String, dynamic>;
     final messagesJson = data['messages'] as List<dynamic>? ?? [];
-    final messages = messagesJson.map((m) => MessageModel.fromJson(m as Map<String, dynamic>)).toList();
-    final bool hasMore = data['hasMore'] as bool? ?? false;
-    final String? nextCursor = data['nextCursor'] as String?;
-
-    return MessagesPaginationResponse(
-      messages: messages,
-      hasMore: hasMore,
-      nextCursor: nextCursor,
-    );
+    return messagesJson.map((m) => MessageModel.fromJson(m as Map<String, dynamic>)).toList();
   }
 
   @override
-  Future<MessageModel> sendMediaMessage({
-    required String chatId,
-    required File media,
-    String? text,
-    String? replyToId,
-    String? messageType,
-  }) async {
+  Future<MessageModel> sendMediaMessage({required String chatId, required File media, String? text}) async {
     final fileName = media.path.split('/').last;
-    final map = <String, dynamic>{
+    final formData = FormData.fromMap({
       'media': await MultipartFile.fromFile(media.path, filename: fileName),
-      if (text != null && text.isNotEmpty) 'text': text,
-      'replyToId': ?replyToId,
-      'messageType': ?messageType,
-    };
+      'text': ?text,
+    });
 
-    final formData = FormData.fromMap(map);
     final response = await apiClient.post('${ApiEndpoints.chats}/$chatId/message', data: formData);
     final responseData = response.data as Map<String, dynamic>;
     final data = responseData['data'] as Map<String, dynamic>;
@@ -125,37 +72,5 @@ class ChatRemoteDataSourceImpl implements ChatRemoteDataSource {
   @override
   Future<void> declineMessageRequest({required String chatId}) async {
     await apiClient.post('${ApiEndpoints.chats}/$chatId/decline');
-  }
-
-  @override
-  Future<void> markMessagesAsRead({required String chatId}) async {
-    await apiClient.post('${ApiEndpoints.chats}/$chatId/read');
-  }
-
-  @override
-  Future<void> reactMessage({required String messageId, required String emoji}) async {
-    await apiClient.post('${ApiEndpoints.chats}/messages/$messageId/react', data: {'emoji': emoji});
-  }
-
-  @override
-  Future<void> deleteMessage({required String messageId}) async {
-    await apiClient.delete('${ApiEndpoints.chats}/messages/$messageId');
-  }
-
-  @override
-  Future<void> clearChatMessages({required String chatId}) async {
-    await apiClient.delete('${ApiEndpoints.chats}/$chatId/messages');
-  }
-
-  @override
-  Future<List<MessageModel>> searchChatMessages({required String chatId, required String query}) async {
-    final response = await apiClient.get(
-      '${ApiEndpoints.chats}/$chatId/messages/search',
-      queryParameters: {'q': query},
-    );
-    final responseData = response.data as Map<String, dynamic>;
-    final data = responseData['data'] as Map<String, dynamic>;
-    final messagesJson = data['messages'] as List<dynamic>? ?? [];
-    return messagesJson.map((m) => MessageModel.fromJson(m as Map<String, dynamic>)).toList();
   }
 }

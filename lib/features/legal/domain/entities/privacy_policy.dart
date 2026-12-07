@@ -1,19 +1,22 @@
-import 'package:vagabond/features/legal/domain/entities/legal_section.dart';
-
 class PrivacyPolicy {
   final String title;
   final String effectiveDate;
-  final String? lastUpdated;
   final String version;
-  final String? introduction;
-  final List<LegalSection> sections;
+  final PrivacyPolicyContent content;
 
-  const PrivacyPolicy({
-    required this.title,
-    required this.effectiveDate,
-    this.lastUpdated,
-    required this.version,
-    this.introduction,
-    required this.sections,
+  const PrivacyPolicy({required this.title, required this.effectiveDate, required this.version, required this.content});
+}
+
+class PrivacyPolicyContent {
+  final List<String> informationCollected;
+  final List<String> howWeUseInformation;
+  final List<String> thirdPartyServices;
+  final String dataRights;
+
+  const PrivacyPolicyContent({
+    required this.informationCollected,
+    required this.howWeUseInformation,
+    required this.thirdPartyServices,
+    required this.dataRights,
   });
 }

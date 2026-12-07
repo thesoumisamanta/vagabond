@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:vagabond/features/chat/presentation/widgets/whatsapp_theme.dart';
+import 'package:vagabond/core/constants/app_strings.dart';
 
 class InboxErrorState extends StatelessWidget {
   final String error;
@@ -18,22 +18,19 @@ class InboxErrorState extends StatelessWidget {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Icon(Icons.error_outline, color: Colors.redAccent, size: 48),
-                const SizedBox(height: 12),
                 Text(
                   error,
-                  style: const TextStyle(color: WhatsAppTheme.textSecondary, fontSize: 14),
+                  style: const TextStyle(color: Colors.white70, fontSize: 16),
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 16),
                 ElevatedButton(
                   onPressed: onRetry,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: WhatsAppTheme.primaryGreen,
-                    foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                    backgroundColor: const Color(0xFF6366F1),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   ),
-                  child: const Text('Retry'),
+                  child: const Text(AppStrings.chatRetry, style: TextStyle(color: Colors.white)),
                 ),
               ],
             ),

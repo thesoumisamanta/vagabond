@@ -17,27 +17,37 @@ class ApiClient {
     return opts;
   }
 
+  Future<Response<T>> _execute<T>(
+    Options? options,
+    Future<Response<T>> Function(Options opts) request,
+  ) async {
+    try {
+      final opts = await _injectToken(options);
+      return await request(opts);
+    } on DioException catch (e) {
+      throw _handleDioError(e);
+    } catch (_) {
+      throw Exception('An unexpected error occurred');
+    }
+  }
+
   Future<Response<T>> get<T>(
     String path, {
     Map<String, dynamic>? queryParameters,
     Options? options,
     CancelToken? cancelToken,
     void Function(int, int)? onReceiveProgress,
-  }) async {
-    try {
-      final opts = await _injectToken(options);
-      return await dio.get<T>(
+  }) {
+    return _execute(
+      options,
+      (opts) => dio.get<T>(
         path,
         queryParameters: queryParameters,
         options: opts,
         cancelToken: cancelToken,
         onReceiveProgress: onReceiveProgress,
-      );
-    } on DioException catch (e) {
-      throw _handleDioError(e);
-    } catch (e) {
-      throw Exception('An unexpected error occurred');
-    }
+      ),
+    );
   }
 
   Future<Response<T>> post<T>(
@@ -48,10 +58,10 @@ class ApiClient {
     CancelToken? cancelToken,
     void Function(int, int)? onSendProgress,
     void Function(int, int)? onReceiveProgress,
-  }) async {
-    try {
-      final opts = await _injectToken(options);
-      return await dio.post<T>(
+  }) {
+    return _execute(
+      options,
+      (opts) => dio.post<T>(
         path,
         data: data,
         queryParameters: queryParameters,
@@ -59,12 +69,8 @@ class ApiClient {
         cancelToken: cancelToken,
         onSendProgress: onSendProgress,
         onReceiveProgress: onReceiveProgress,
-      );
-    } on DioException catch (e) {
-      throw _handleDioError(e);
-    } catch (e) {
-      throw Exception('An unexpected error occurred');
-    }
+      ),
+    );
   }
 
   Future<Response<T>> put<T>(
@@ -75,10 +81,10 @@ class ApiClient {
     CancelToken? cancelToken,
     void Function(int, int)? onSendProgress,
     void Function(int, int)? onReceiveProgress,
-  }) async {
-    try {
-      final opts = await _injectToken(options);
-      return await dio.put<T>(
+  }) {
+    return _execute(
+      options,
+      (opts) => dio.put<T>(
         path,
         data: data,
         queryParameters: queryParameters,
@@ -86,12 +92,8 @@ class ApiClient {
         cancelToken: cancelToken,
         onSendProgress: onSendProgress,
         onReceiveProgress: onReceiveProgress,
-      );
-    } on DioException catch (e) {
-      throw _handleDioError(e);
-    } catch (e) {
-      throw Exception('An unexpected error occurred');
-    }
+      ),
+    );
   }
 
   Future<Response<T>> delete<T>(
@@ -100,42 +102,73 @@ class ApiClient {
     Map<String, dynamic>? queryParameters,
     Options? options,
     CancelToken? cancelToken,
-  }) async {
-    try {
-      final opts = await _injectToken(options);
-      return await dio.delete<T>(
+  }) {
+    return _execute(
+      options,
+      (opts) => dio.delete<T>(
         path,
         data: data,
         queryParameters: queryParameters,
         options: opts,
         cancelToken: cancelToken,
-      );
-    } on DioException catch (e) {
-      throw _handleDioError(e);
-    } catch (e) {
-      throw Exception('An unexpected error occurred');
-    }
+      ),
+    );
   }
 
   Exception _handleDioError(DioException e) {
     final data = e.response?.data;
-    if (data is Map<String, dynamic> && data['requiresVerification'] == true) {
-      return RequiresVerificationException(
-        message: data['message'] ?? 'Verification required',
-        email: data['email'] ?? '',
-      );
+    if (data is Map<String, dynamic>) {
+      final serverMessage = data['message'];
+      if (serverMessage is String && serverMessage.trim().isNotEmpty) {
+        return Exception(serverMessage);
+      }
     }
-    final message = data?['message'] ?? e.message ?? 'Network request failed';
-    return Exception(message);
+
+    return Exception(_mapDioExceptionMessage(e));
   }
-}
 
-class RequiresVerificationException implements Exception {
-  final String message;
-  final String email;
+  String _mapDioExceptionMessage(DioException e) {
+    switch (e.type) {
+      case DioExceptionType.connectionTimeout:
+      case DioExceptionType.sendTimeout:
+        return 'Connection timed out. Please check your internet connection and try again.';
+      case DioExceptionType.receiveTimeout:
+      case DioExceptionType.transformTimeout:
+        return 'The server is taking too long to respond. Please try again.';
+      case DioExceptionType.connectionError:
+        return 'Unable to connect to the server. Please check your internet connection.';
+      case DioExceptionType.badCertificate:
+        return 'Unable to establish a secure connection. Please try again.';
+      case DioExceptionType.cancel:
+        return 'Request was cancelled.';
+      case DioExceptionType.badResponse:
+        return _mapStatusCodeMessage(e.response?.statusCode);
+      case DioExceptionType.unknown:
+        return 'Network error occurred. Please check your connection and try again.';
+    }
+  }
 
-  RequiresVerificationException({required this.message, required this.email});
-
-  @override
-  String toString() => message;
+  String _mapStatusCodeMessage(int? statusCode) {
+    switch (statusCode) {
+      case 400:
+        return 'Invalid request. Please check your input and try again.';
+      case 401:
+        return 'Your session has expired. Please log in again.';
+      case 403:
+        return 'You do not have permission to perform this action.';
+      case 404:
+        return 'The requested resource was not found.';
+      case 409:
+        return 'A conflict occurred. Please try again.';
+      case 422:
+        return 'Please check your input and try again.';
+      case 429:
+        return 'Too many requests. Please wait a moment and try again.';
+      default:
+        if (statusCode != null && statusCode >= 500) {
+          return 'Server error. Please try again later.';
+        }
+        return 'Something went wrong. Please try again.';
+    }
+  }
 }
