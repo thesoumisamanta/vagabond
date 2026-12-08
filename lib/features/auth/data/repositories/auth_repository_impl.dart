@@ -1,6 +1,8 @@
+import 'dart:io';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:vagabond/core/services/google_sign_in_service.dart';
 import 'package:vagabond/core/services/storage_service.dart';
+import 'package:vagabond/features/auth/data/models/user_model.dart';
 import 'package:vagabond/features/auth/domain/entities/login_result.dart';
 import 'package:vagabond/features/auth/domain/entities/user.dart';
 import 'package:vagabond/features/auth/domain/repositories/auth_repository.dart';
@@ -152,6 +154,39 @@ class AuthRepositoryImpl implements AuthRepository {
       final response = await remoteDataSource.updatePrivacySettings(isPrivate: isPrivate);
       await getProfile();
       return response['message'] as String? ?? 'Account settings updated successfully';
+    } catch (e) {
+      rethrow;
+    }
+  }
+
+  @override
+  Future<({User user, String message})> updateProfile({
+    required String fullName,
+    String? bio,
+    String? location,
+    String? website,
+    String? businessEmail,
+    bool? isPrivate,
+    File? profilePicture,
+    File? coverPhoto,
+  }) async {
+    try {
+      final response = await remoteDataSource.updateProfile(
+        fullName: fullName,
+        bio: bio,
+        location: location,
+        website: website,
+        businessEmail: businessEmail,
+        isPrivate: isPrivate,
+        profilePicture: profilePicture,
+        coverPhoto: coverPhoto,
+      );
+      final data = response['data'] as Map<String, dynamic>?;
+      final userJson = data?['user'] as Map<String, dynamic>?;
+      final user = userJson != null ? UserModel.fromJson(userJson) : await remoteDataSource.getProfile();
+      await storageService.saveUserProfile(user);
+      final message = response['message'] as String? ?? 'Profile updated successfully';
+      return (user: user, message: message);
     } catch (e) {
       rethrow;
     }

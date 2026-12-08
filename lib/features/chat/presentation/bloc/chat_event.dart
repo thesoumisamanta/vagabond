@@ -33,18 +33,49 @@ class GetChatMessagesRequested extends ChatEvent {
 class SendTextMessageRequested extends ChatEvent {
   final String chatId;
   final String text;
+  final String? replyToId;
   final String? sharedPostId;
   final String? sharedStoryId;
 
-  const SendTextMessageRequested({required this.chatId, required this.text, this.sharedPostId, this.sharedStoryId});
+  const SendTextMessageRequested({
+    required this.chatId,
+    required this.text,
+    this.replyToId,
+    this.sharedPostId,
+    this.sharedStoryId,
+  });
 }
 
 class SendMediaMessageRequested extends ChatEvent {
   final String chatId;
   final File media;
   final String? text;
+  final String? replyToId;
+  final int? duration;
+  final List<double>? waveform;
 
-  const SendMediaMessageRequested({required this.chatId, required this.media, this.text});
+  const SendMediaMessageRequested({
+    required this.chatId,
+    required this.media,
+    this.text,
+    this.replyToId,
+    this.duration,
+    this.waveform,
+  });
+}
+
+class TogglePinMessageRequested extends ChatEvent {
+  final String chatId;
+  final String messageId;
+
+  const TogglePinMessageRequested({required this.chatId, required this.messageId});
+}
+
+class ToggleNotificationModeRequested extends ChatEvent {
+  final String chatId;
+  final String mode;
+
+  const ToggleNotificationModeRequested({required this.chatId, required this.mode});
 }
 
 class AcceptMessageRequestRequested extends ChatEvent {
@@ -109,6 +140,20 @@ class MessageReactedUpdateReceived extends ChatEvent {
 class MessageDeletedUpdateReceived extends ChatEvent {
   final String messageId;
   const MessageDeletedUpdateReceived({required this.messageId});
+}
+
+class MessagePinnedUpdateReceived extends ChatEvent {
+  final String chatId;
+  final String messageId;
+  final bool isPinned;
+  final List<Message> pinnedMessages;
+
+  const MessagePinnedUpdateReceived({
+    required this.chatId,
+    required this.messageId,
+    required this.isPinned,
+    required this.pinnedMessages,
+  });
 }
 
 class UserTypingUpdateReceived extends ChatEvent {

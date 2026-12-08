@@ -9,6 +9,7 @@ class SocketService {
   final _readController = StreamController<Map<String, dynamic>>.broadcast();
   final _reactionController = StreamController<Map<String, dynamic>>.broadcast();
   final _deleteController = StreamController<Map<String, dynamic>>.broadcast();
+  final _pinController = StreamController<Map<String, dynamic>>.broadcast();
   final _typingController = StreamController<Map<String, dynamic>>.broadcast();
   final _stopTypingController = StreamController<Map<String, dynamic>>.broadcast();
   final _onlineController = StreamController<Map<String, dynamic>>.broadcast();
@@ -18,6 +19,7 @@ class SocketService {
   Stream<Map<String, dynamic>> get onMessagesRead => _readController.stream;
   Stream<Map<String, dynamic>> get onMessageReacted => _reactionController.stream;
   Stream<Map<String, dynamic>> get onMessageDeleted => _deleteController.stream;
+  Stream<Map<String, dynamic>> get onMessagePinned => _pinController.stream;
   Stream<Map<String, dynamic>> get onUserTyping => _typingController.stream;
   Stream<Map<String, dynamic>> get onUserStopTyping => _stopTypingController.stream;
   Stream<Map<String, dynamic>> get onUserOnline => _onlineController.stream;
@@ -75,6 +77,12 @@ class SocketService {
       }
     });
 
+    _socket!.on('message_pinned', (data) {
+      if (data is Map<String, dynamic>) {
+        _pinController.add(data);
+      }
+    });
+
     _socket!.on('user_typing', (data) {
       if (data is Map<String, dynamic>) {
         _typingController.add(data);
@@ -109,6 +117,7 @@ class SocketService {
   void sendMessage({
     required String chatId,
     required String text,
+    String? replyToId,
     String? sharedPostId,
     String? sharedStoryId,
     required Function(Map<String, dynamic>) onAck,
@@ -117,7 +126,13 @@ class SocketService {
 
     _socket!.emitWithAck(
       'send_message',
-      {'chatId': chatId, 'text': text, 'sharedPostId': sharedPostId, 'sharedStoryId': sharedStoryId},
+      {
+        'chatId': chatId,
+        'text': text,
+        'replyToId': ?replyToId,
+        'sharedPostId': sharedPostId,
+        'sharedStoryId': sharedStoryId,
+      },
       ack: (ack) {
         if (ack is Map<String, dynamic>) {
           onAck(ack);
@@ -154,6 +169,7 @@ class SocketService {
     _readController.close();
     _reactionController.close();
     _deleteController.close();
+    _pinController.close();
     _typingController.close();
     _stopTypingController.close();
     _onlineController.close();

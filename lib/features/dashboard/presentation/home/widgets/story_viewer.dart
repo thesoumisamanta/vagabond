@@ -160,7 +160,11 @@ class _StoryViewerState extends State<StoryViewer> with SingleTickerProviderStat
                 );
               }
               if (state is StoryViewersLoaded) {
-                final viewers = state.viewers;
+                final storyOwnerId = widget.userStories.user.id;
+                final currentUserId = context.read<AuthBloc>().currentUser?.id;
+                final viewers = state.viewers
+                    .where((v) => v.user.id != storyOwnerId && v.user.id != currentUserId)
+                    .toList();
                 return Container(
                   padding: const EdgeInsets.all(16),
                   height: 400,

@@ -254,4 +254,41 @@ class AppStrings {
       'Any support inquiries you submit will appear here so you can track updates.';
   static const String supportTeamResponseLabel = 'Support Team Response';
   static const String supportHasResponse = 'Reply available';
+
+  // Edit Profile Strings
+  static const String editProfileTitle = 'Edit Profile';
+  static const String editProfileButton = 'Edit Profile';
+  static const String editProfileUsernameLabel = 'Username';
+  static const String editProfileFullNameLabel = 'Full Name';
+  static const String editProfileFullNameHint = 'Enter your full name';
+  static const String editProfileFullNameRequired = 'Full name is required';
+  static const String editProfileBioLabel = 'Bio';
+  static const String editProfileBioHint = 'Tell fellow travelers about yourself...';
+  static const String editProfileLocationLabel = 'Location';
+  static const String editProfileLocationHint = 'City, Country';
+  static const String editProfileWebsiteLabel = 'Website';
+  static const String editProfileWebsiteHint = 'https://yourwebsite.com';
+  static const String editProfileWebsiteInvalid = 'Please enter a valid website URL';
+  static const String editProfileBusinessEmailLabel = 'Business Email';
+  static const String editProfileBusinessEmailHint = 'contact@yourbusiness.com';
+  static const String editProfileBusinessEmailInvalid = 'Please enter a valid email address';
+  static const String editProfilePrivateAccount = 'Private Account';
+  static const String editProfilePrivateAccountSubtitle = 'Only approved followers can see your posts and stories';
+  static const String editProfileChangePhoto = 'Change Photo';
+  static const String editProfileChangeCover = 'Change Cover';
+  static const String editProfileChooseFromGallery = 'Choose from Gallery';
+  static const String editProfileTakePhoto = 'Take a Photo';
+  static const String editProfileSaveButton = 'Save Changes';
+
+  // Profile Screen Design Strings
+  static const String profileVisitingTraveller = 'VISITING TRAVELLER';
+  static const String profileYourProfile = 'YOUR PROFILE';
+  static const String profileBusinessAccount = 'BUSINESS ACCOUNT';
+  static const String profileAreasVisitedStat = 'Areas Visited';
+  static const String profileContactButton = 'Contact';
+  static const String profileMessageButton = 'Message';
+  static const String profileContactTitle = 'Contact Details';
+  static const String profileEmailLabel = 'Email';
+  static const String profileNoContactInfo = 'No contact details added yet';
+  static const String profileCopiedToClipboard = 'Copied to clipboard';
 }

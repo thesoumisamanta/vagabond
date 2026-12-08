@@ -2,9 +2,9 @@ import 'dart:async';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:vagabond/core/services/socket_service.dart';
+import 'package:vagabond/features/chat/data/models/chat_model.dart';
 import 'package:vagabond/features/chat/domain/entities/chat.dart';
 import 'package:vagabond/features/chat/domain/repositories/chat_repository.dart';
-import 'package:vagabond/features/chat/data/models/chat_model.dart';
 import 'package:vagabond/features/chat/presentation/bloc/chat_event.dart';
 import 'package:vagabond/features/chat/presentation/bloc/chat_state.dart';
 
@@ -21,6 +21,8 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     on<GetChatMessagesRequested>(_onGetChatMessagesRequested);
     on<SendTextMessageRequested>(_onSendTextMessageRequested);
     on<SendMediaMessageRequested>(_onSendMediaMessageRequested);
+    on<TogglePinMessageRequested>(_onTogglePinMessageRequested);
+    on<ToggleNotificationModeRequested>(_onToggleNotificationModeRequested);
     on<AcceptMessageRequestRequested>(_onAcceptMessageRequestRequested);
     on<DeclineMessageRequestRequested>(_onDeclineMessageRequestRequested);
     on<MarkMessagesReadRequested>(_onMarkMessagesReadRequested);
@@ -33,6 +35,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     on<MessageReadUpdateReceived>(_onMessageReadUpdateReceived);
     on<MessageReactedUpdateReceived>(_onMessageReactedUpdateReceived);
     on<MessageDeletedUpdateReceived>(_onMessageDeletedUpdateReceived);
+    on<MessagePinnedUpdateReceived>(_onMessagePinnedUpdateReceived);
     on<UserTypingUpdateReceived>(_onUserTypingUpdateReceived);
     on<UserPresenceUpdateReceived>(_onUserPresenceUpdateReceived);
   }
@@ -74,6 +77,31 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
       socketService.onMessageDeleted.listen((data) {
         final messageId = data['messageId'] as String? ?? '';
         add(MessageDeletedUpdateReceived(messageId: messageId));
+      }),
+    );
+
+    _subscriptions.add(
+      socketService.onMessagePinned.listen((data) {
+        try {
+          final chatId = data['chatId'] as String? ?? '';
+          final messageId = data['messageId'] as String? ?? '';
+          final isPinned = data['isPinned'] as bool? ?? false;
+          final pinnedList = data['pinnedMessages'] as List? ?? [];
+          final pinnedMessages = pinnedList
+              .whereType<Map<String, dynamic>>()
+              .map(MessageModel.fromJson)
+              .toList();
+          add(
+            MessagePinnedUpdateReceived(
+              chatId: chatId,
+              messageId: messageId,
+              isPinned: isPinned,
+              pinnedMessages: pinnedMessages,
+            ),
+          );
+        } catch (e) {
+          debugPrint('Error parsing message_pinned: $e');
+        }
       }),
     );
 
@@ -140,11 +168,17 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     List<Message> currentMessages = [];
     Map<String, bool> typingUsers = {};
     Chat? currentChat;
+    List<Message> currentPinned = [];
+    String currentNotificationMode = 'normal';
 
     if (event.chat != null) {
       currentChat = event.chat;
+      currentPinned = event.chat!.pinnedMessages;
+      currentNotificationMode = event.chat!.notificationMode;
     } else if (currentState is ChatMessagesLoaded && currentState.chatId == event.chatId) {
       currentChat = currentState.chat;
+      currentPinned = currentState.pinnedMessages;
+      currentNotificationMode = currentState.notificationMode;
     }
 
     if (currentState is ChatMessagesLoaded && currentState.chatId == event.chatId && event.page > 1) {
@@ -159,15 +193,20 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     try {
       if (event.page == 1) {
         if (currentChat != null) {
-          final messages = await chatRepository.getChatMessages(chatId: event.chatId, page: 1);
+          final bundle = await chatRepository.getChatMessages(chatId: event.chatId, page: 1);
           emit(
             ChatMessagesLoaded(
-              messages: messages.reversed.toList(),
+              messages: bundle.messages.reversed.toList(),
               chatId: event.chatId,
-              hasReachedMax: messages.isEmpty,
+              hasReachedMax: bundle.messages.isEmpty,
               currentPage: 1,
               typingUsers: typingUsers,
-              chat: currentChat,
+              chat: currentChat.copyWith(
+                pinnedMessages: bundle.pinnedMessages,
+                notificationMode: bundle.notificationMode,
+              ),
+              pinnedMessages: bundle.pinnedMessages,
+              notificationMode: bundle.notificationMode,
             ),
           );
         } else {
@@ -176,7 +215,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
             chatRepository.getChatMessages(chatId: event.chatId, page: 1),
           ]);
           final chats = results[0] as List<Chat>;
-          final messages = results[1] as List<Message>;
+          final bundle = results[1] as ChatMessagesBundle;
 
           final chat = chats.cast<Chat>().firstWhere(
             (c) => c.id == event.chatId,
@@ -191,25 +230,32 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
 
           emit(
             ChatMessagesLoaded(
-              messages: messages.reversed.toList(),
+              messages: bundle.messages.reversed.toList(),
               chatId: event.chatId,
-              hasReachedMax: messages.isEmpty,
+              hasReachedMax: bundle.messages.isEmpty,
               currentPage: 1,
               typingUsers: typingUsers,
-              chat: chat,
+              chat: chat.copyWith(
+                pinnedMessages: bundle.pinnedMessages,
+                notificationMode: bundle.notificationMode,
+              ),
+              pinnedMessages: bundle.pinnedMessages,
+              notificationMode: bundle.notificationMode,
             ),
           );
         }
       } else {
-        final messages = await chatRepository.getChatMessages(chatId: event.chatId, page: event.page);
+        final bundle = await chatRepository.getChatMessages(chatId: event.chatId, page: event.page);
         emit(
           ChatMessagesLoaded(
-            messages: [...currentMessages, ...messages.reversed],
+            messages: [...currentMessages, ...bundle.messages.reversed],
             chatId: event.chatId,
-            hasReachedMax: messages.isEmpty,
+            hasReachedMax: bundle.messages.isEmpty,
             currentPage: event.page,
             typingUsers: typingUsers,
             chat: currentChat,
+            pinnedMessages: currentPinned,
+            notificationMode: currentNotificationMode,
           ),
         );
       }
@@ -222,6 +268,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     socketService.sendMessage(
       chatId: event.chatId,
       text: event.text,
+      replyToId: event.replyToId,
       sharedPostId: event.sharedPostId,
       sharedStoryId: event.sharedStoryId,
       onAck: (ack) {
@@ -240,8 +287,58 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
 
   Future<void> _onSendMediaMessageRequested(SendMediaMessageRequested event, Emitter<ChatState> emit) async {
     try {
-      final message = await chatRepository.sendMediaMessage(chatId: event.chatId, media: event.media, text: event.text);
+      final message = await chatRepository.sendMediaMessage(
+        chatId: event.chatId,
+        media: event.media,
+        text: event.text,
+        replyToId: event.replyToId,
+        duration: event.duration,
+        waveform: event.waveform,
+      );
       add(MessageReceived(message: message));
+    } catch (e) {
+      emit(ChatFailure(error: e.toString().replaceAll('Exception: ', '')));
+    }
+  }
+
+  Future<void> _onTogglePinMessageRequested(TogglePinMessageRequested event, Emitter<ChatState> emit) async {
+    try {
+      final result = await chatRepository.togglePinMessage(
+        chatId: event.chatId,
+        messageId: event.messageId,
+      );
+      add(
+        MessagePinnedUpdateReceived(
+          chatId: event.chatId,
+          messageId: result.message.id,
+          isPinned: result.message.isPinned,
+          pinnedMessages: result.pinnedMessages,
+        ),
+      );
+    } catch (e) {
+      emit(ChatFailure(error: e.toString().replaceAll('Exception: ', '')));
+    }
+  }
+
+  Future<void> _onToggleNotificationModeRequested(
+    ToggleNotificationModeRequested event,
+    Emitter<ChatState> emit,
+  ) async {
+    final currentState = state;
+    try {
+      final updatedMode = await chatRepository.updateNotificationMode(
+        chatId: event.chatId,
+        mode: event.mode,
+      );
+
+      if (currentState is ChatMessagesLoaded && currentState.chatId == event.chatId) {
+        emit(
+          currentState.copyWith(
+            notificationMode: updatedMode,
+            chat: currentState.chat?.copyWith(notificationMode: updatedMode),
+          ),
+        );
+      }
     } catch (e) {
       emit(ChatFailure(error: e.toString().replaceAll('Exception: ', '')));
     }
@@ -302,34 +399,12 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
             );
           }
 
-          return Message(
-            id: m.id,
-            chatId: m.chatId,
-            sender: m.sender,
-            messageType: m.messageType,
-            text: m.text,
-            media: m.media,
-            sharedPostId: m.sharedPostId,
-            sharedStoryId: m.sharedStoryId,
-            reactions: existingReactions,
-            isRead: m.isRead,
-            isDeleted: m.isDeleted,
-            createdAt: m.createdAt,
-          );
+          return m.copyWith(reactions: existingReactions);
         }
         return m;
       }).toList();
 
-      emit(
-        ChatMessagesLoaded(
-          messages: updatedMessages,
-          chatId: currentState.chatId,
-          hasReachedMax: currentState.hasReachedMax,
-          currentPage: currentState.currentPage,
-          typingUsers: currentState.typingUsers,
-          chat: currentState.chat,
-        ),
-      );
+      emit(currentState.copyWith(messages: updatedMessages));
     }
   }
 
@@ -340,34 +415,21 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     if (currentState is ChatMessagesLoaded) {
       final updatedMessages = currentState.messages.map((m) {
         if (m.id == event.messageId) {
-          return Message(
-            id: m.id,
-            chatId: m.chatId,
-            sender: m.sender,
-            messageType: m.messageType,
+          return m.copyWith(
             text: 'This message was deleted',
-            media: null,
-            sharedPostId: null,
-            sharedStoryId: null,
+            clearMedia: true,
+            clearSharedPostId: true,
+            clearSharedStoryId: true,
             reactions: const [],
-            isRead: m.isRead,
             isDeleted: true,
-            createdAt: m.createdAt,
+            isPinned: false,
           );
         }
         return m;
       }).toList();
 
-      emit(
-        ChatMessagesLoaded(
-          messages: updatedMessages,
-          chatId: currentState.chatId,
-          hasReachedMax: currentState.hasReachedMax,
-          currentPage: currentState.currentPage,
-          typingUsers: currentState.typingUsers,
-          chat: currentState.chat,
-        ),
-      );
+      final updatedPinned = currentState.pinnedMessages.where((p) => p.id != event.messageId).toList();
+      emit(currentState.copyWith(messages: updatedMessages, pinnedMessages: updatedPinned));
     }
   }
 
@@ -382,20 +444,10 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
   void _onMessageReceived(MessageReceived event, Emitter<ChatState> emit) {
     final currentState = state;
     if (currentState is ChatMessagesLoaded && currentState.chatId == event.message.chatId) {
-      // Avoid adding duplicate messages
       if (currentState.messages.any((m) => m.id == event.message.id)) return;
 
       final updatedMessages = [event.message, ...currentState.messages];
-      emit(
-        ChatMessagesLoaded(
-          messages: updatedMessages,
-          chatId: currentState.chatId,
-          hasReachedMax: currentState.hasReachedMax,
-          currentPage: currentState.currentPage,
-          typingUsers: currentState.typingUsers,
-          chat: currentState.chat,
-        ),
-      );
+      emit(currentState.copyWith(messages: updatedMessages));
     }
   }
 
@@ -404,34 +456,12 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     if (currentState is ChatMessagesLoaded && currentState.chatId == event.chatId) {
       final updatedMessages = currentState.messages.map((m) {
         if (m.sender.id != event.readBy) {
-          return Message(
-            id: m.id,
-            chatId: m.chatId,
-            sender: m.sender,
-            messageType: m.messageType,
-            text: m.text,
-            media: m.media,
-            sharedPostId: m.sharedPostId,
-            sharedStoryId: m.sharedStoryId,
-            reactions: m.reactions,
-            isRead: true,
-            isDeleted: m.isDeleted,
-            createdAt: m.createdAt,
-          );
+          return m.copyWith(isRead: true);
         }
         return m;
       }).toList();
 
-      emit(
-        ChatMessagesLoaded(
-          messages: updatedMessages,
-          chatId: currentState.chatId,
-          hasReachedMax: currentState.hasReachedMax,
-          currentPage: currentState.currentPage,
-          typingUsers: currentState.typingUsers,
-          chat: currentState.chat,
-        ),
-      );
+      emit(currentState.copyWith(messages: updatedMessages));
     }
   }
 
@@ -440,34 +470,12 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     if (currentState is ChatMessagesLoaded) {
       final updatedMessages = currentState.messages.map((m) {
         if (m.id == event.messageId) {
-          return Message(
-            id: m.id,
-            chatId: m.chatId,
-            sender: m.sender,
-            messageType: m.messageType,
-            text: m.text,
-            media: m.media,
-            sharedPostId: m.sharedPostId,
-            sharedStoryId: m.sharedStoryId,
-            reactions: event.reactions,
-            isRead: m.isRead,
-            isDeleted: m.isDeleted,
-            createdAt: m.createdAt,
-          );
+          return m.copyWith(reactions: event.reactions);
         }
         return m;
       }).toList();
 
-      emit(
-        ChatMessagesLoaded(
-          messages: updatedMessages,
-          chatId: currentState.chatId,
-          hasReachedMax: currentState.hasReachedMax,
-          currentPage: currentState.currentPage,
-          typingUsers: currentState.typingUsers,
-          chat: currentState.chat,
-        ),
-      );
+      emit(currentState.copyWith(messages: updatedMessages));
     }
   }
 
@@ -476,32 +484,39 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     if (currentState is ChatMessagesLoaded) {
       final updatedMessages = currentState.messages.map((m) {
         if (m.id == event.messageId) {
-          return Message(
-            id: m.id,
-            chatId: m.chatId,
-            sender: m.sender,
-            messageType: m.messageType,
+          return m.copyWith(
             text: 'This message was deleted',
-            media: null,
-            sharedPostId: null,
-            sharedStoryId: null,
+            clearMedia: true,
+            clearSharedPostId: true,
+            clearSharedStoryId: true,
             reactions: const [],
-            isRead: m.isRead,
             isDeleted: true,
-            createdAt: m.createdAt,
+            isPinned: false,
           );
         }
         return m;
       }).toList();
 
+      final updatedPinned = currentState.pinnedMessages.where((p) => p.id != event.messageId).toList();
+      emit(currentState.copyWith(messages: updatedMessages, pinnedMessages: updatedPinned));
+    }
+  }
+
+  void _onMessagePinnedUpdateReceived(MessagePinnedUpdateReceived event, Emitter<ChatState> emit) {
+    final currentState = state;
+    if (currentState is ChatMessagesLoaded && currentState.chatId == event.chatId) {
+      final updatedMessages = currentState.messages.map((m) {
+        if (m.id == event.messageId) {
+          return m.copyWith(isPinned: event.isPinned);
+        }
+        return m;
+      }).toList();
+
       emit(
-        ChatMessagesLoaded(
+        currentState.copyWith(
           messages: updatedMessages,
-          chatId: currentState.chatId,
-          hasReachedMax: currentState.hasReachedMax,
-          currentPage: currentState.currentPage,
-          typingUsers: currentState.typingUsers,
-          chat: currentState.chat,
+          pinnedMessages: event.pinnedMessages,
+          chat: currentState.chat?.copyWith(pinnedMessages: event.pinnedMessages),
         ),
       );
     }
@@ -517,23 +532,13 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
         updatedTypingUsers.remove(event.userId);
       }
 
-      emit(
-        ChatMessagesLoaded(
-          messages: currentState.messages,
-          chatId: currentState.chatId,
-          hasReachedMax: currentState.hasReachedMax,
-          currentPage: currentState.currentPage,
-          typingUsers: updatedTypingUsers,
-          chat: currentState.chat,
-        ),
-      );
+      emit(currentState.copyWith(typingUsers: updatedTypingUsers));
     }
   }
 
   void _onUserPresenceUpdateReceived(UserPresenceUpdateReceived event, Emitter<ChatState> emit) {
     final currentState = state;
     if (currentState is ChatMessagesLoaded) {
-      // Update participant online status if they are in the active chat
       final updatedMessages = currentState.messages.map((m) {
         if (m.sender.id == event.userId) {
           final updatedSender = ChatParticipant(
@@ -544,34 +549,12 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
             isOnline: event.isOnline,
             lastSeen: event.lastSeen ?? m.sender.lastSeen,
           );
-          return Message(
-            id: m.id,
-            chatId: m.chatId,
-            sender: updatedSender,
-            messageType: m.messageType,
-            text: m.text,
-            media: m.media,
-            sharedPostId: m.sharedPostId,
-            sharedStoryId: m.sharedStoryId,
-            reactions: m.reactions,
-            isRead: m.isRead,
-            isDeleted: m.isDeleted,
-            createdAt: m.createdAt,
-          );
+          return m.copyWith(sender: updatedSender);
         }
         return m;
       }).toList();
 
-      emit(
-        ChatMessagesLoaded(
-          messages: updatedMessages,
-          chatId: currentState.chatId,
-          hasReachedMax: currentState.hasReachedMax,
-          currentPage: currentState.currentPage,
-          typingUsers: currentState.typingUsers,
-          chat: currentState.chat,
-        ),
-      );
+      emit(currentState.copyWith(messages: updatedMessages));
     }
   }
 

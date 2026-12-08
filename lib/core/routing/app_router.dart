@@ -7,6 +7,7 @@ import 'package:vagabond/features/auth/presentation/screens/login_screen.dart';
 import 'package:vagabond/features/auth/presentation/screens/register_screen.dart';
 import 'package:vagabond/features/auth/presentation/screens/delete_account_screen.dart';
 import 'package:vagabond/features/auth/presentation/screens/change_password_screen.dart';
+import 'package:vagabond/features/auth/presentation/screens/edit_profile_screen.dart';
 import 'package:vagabond/features/auth/presentation/screens/settings_screen.dart';
 import 'package:vagabond/features/auth/presentation/screens/privacy_settings_screen.dart';
 import 'package:vagabond/features/dashboard/presentation/screens/dashboard_screen.dart';
@@ -47,6 +48,7 @@ GoRouter appRouter(FirebaseAnalyticsObserver observer) => GoRouter(
     ),
     GoRoute(path: '/delete-account', builder: (context, state) => const DeleteAccountScreen()),
     GoRoute(path: '/change-password', builder: (context, state) => const ChangePasswordScreen()),
+    GoRoute(path: '/edit-profile', builder: (context, state) => const EditProfileScreen()),
     GoRoute(path: '/settings', builder: (context, state) => const SettingsScreen()),
     GoRoute(path: '/privacy-settings', builder: (context, state) => const PrivacySettingsScreen()),
     GoRoute(path: '/privacy-policy', builder: (context, state) => const PrivacyPolicyScreen()),

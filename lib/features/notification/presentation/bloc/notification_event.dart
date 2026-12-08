@@ -24,3 +24,11 @@ class DeleteNotificationRequested extends NotificationEvent {
 
   const DeleteNotificationRequested({required this.id});
 }
+
+class NotificationScreenOpened extends NotificationEvent {
+  const NotificationScreenOpened();
+}
+
+class NotificationScreenClosed extends NotificationEvent {
+  const NotificationScreenClosed();
+}

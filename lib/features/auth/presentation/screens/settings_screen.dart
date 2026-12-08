@@ -47,6 +47,12 @@ class SettingsScreen extends StatelessWidget {
                   child: Column(
                     children: [
                       _buildSettingItem(
+                        icon: Icons.person_outline,
+                        title: AppStrings.editProfileTitle,
+                        onTap: () => context.push('/edit-profile'),
+                      ),
+                      _buildDivider(),
+                      _buildSettingItem(
                         icon: Icons.lock_outline,
                         title: AppStrings.settingsChangePassword,
                         onTap: () => context.push('/change-password'),

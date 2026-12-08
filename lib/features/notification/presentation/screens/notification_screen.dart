@@ -18,17 +18,21 @@ class NotificationScreen extends StatefulWidget {
 
 class _NotificationScreenState extends State<NotificationScreen> {
   final ScrollController _scrollController = ScrollController();
+  late NotificationBloc _notificationBloc;
 
   @override
   void initState() {
     super.initState();
     _scrollController.addListener(_onScroll);
+    _notificationBloc = context.read<NotificationBloc>();
+    _notificationBloc.add(const NotificationScreenOpened());
     // Fetch notifications on load
-    context.read<NotificationBloc>().add(const GetNotificationsRequested(page: 1));
+    _notificationBloc.add(const GetNotificationsRequested(page: 1));
   }
 
   @override
   void dispose() {
+    _notificationBloc.add(const NotificationScreenClosed());
     _scrollController.removeListener(_onScroll);
     _scrollController.dispose();
     super.dispose();

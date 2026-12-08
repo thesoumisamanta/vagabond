@@ -36,6 +36,12 @@ class MenuScreen extends StatelessWidget {
             child: Column(
               children: [
                 MenuListItem(
+                  icon: Icons.edit_outlined,
+                  title: AppStrings.editProfileTitle,
+                  onTap: () => context.push('/edit-profile'),
+                ),
+                _buildDivider(),
+                MenuListItem(
                   icon: Icons.settings_outlined,
                   title: AppStrings.menuSettings,
                   onTap: () => context.push('/settings'),

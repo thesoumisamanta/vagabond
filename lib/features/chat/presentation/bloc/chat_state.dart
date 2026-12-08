@@ -24,6 +24,9 @@ class ChatMessagesLoaded extends ChatState {
   final int currentPage;
   final Map<String, bool> typingUsers; // userId -> isTyping
   final Chat? chat;
+  final List<Message> pinnedMessages;
+  final String notificationMode;
+
   const ChatMessagesLoaded({
     required this.messages,
     required this.chatId,
@@ -31,7 +34,31 @@ class ChatMessagesLoaded extends ChatState {
     required this.currentPage,
     required this.typingUsers,
     this.chat,
+    this.pinnedMessages = const [],
+    this.notificationMode = 'normal',
   });
+
+  ChatMessagesLoaded copyWith({
+    List<Message>? messages,
+    String? chatId,
+    bool? hasReachedMax,
+    int? currentPage,
+    Map<String, bool>? typingUsers,
+    Chat? chat,
+    List<Message>? pinnedMessages,
+    String? notificationMode,
+  }) {
+    return ChatMessagesLoaded(
+      messages: messages ?? this.messages,
+      chatId: chatId ?? this.chatId,
+      hasReachedMax: hasReachedMax ?? this.hasReachedMax,
+      currentPage: currentPage ?? this.currentPage,
+      typingUsers: typingUsers ?? this.typingUsers,
+      chat: chat ?? this.chat,
+      pinnedMessages: pinnedMessages ?? this.pinnedMessages,
+      notificationMode: notificationMode ?? this.notificationMode,
+    );
+  }
 }
 
 class ChatSessionCreated extends ChatState {

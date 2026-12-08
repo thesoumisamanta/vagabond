@@ -46,7 +46,7 @@ class HomeTab extends StatelessWidget {
                     builder: (context, state) {
                       int unreadCount = 0;
                       if (state is NotificationLoadSuccess) {
-                        unreadCount = state.unreadCount;
+                        unreadCount = state.bellUnreadCount;
                       }
                       return Stack(
                         clipBehavior: Clip.none,

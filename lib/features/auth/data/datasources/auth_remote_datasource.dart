@@ -1,3 +1,5 @@
+import 'dart:io';
+import 'package:dio/dio.dart';
 import 'package:vagabond/core/network/api_client.dart';
 import 'package:vagabond/core/network/api_endpoints.dart';
 import 'package:vagabond/features/auth/data/models/user_model.dart';
@@ -29,6 +31,17 @@ abstract class AuthRemoteDataSource {
   Future<Map<String, dynamic>> changePassword({required String oldPassword, required String newPassword});
 
   Future<Map<String, dynamic>> updatePrivacySettings({required bool isPrivate});
+
+  Future<Map<String, dynamic>> updateProfile({
+    required String fullName,
+    String? bio,
+    String? location,
+    String? website,
+    String? businessEmail,
+    bool? isPrivate,
+    File? profilePicture,
+    File? coverPhoto,
+  });
 }
 
 class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
@@ -118,6 +131,42 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   @override
   Future<Map<String, dynamic>> updatePrivacySettings({required bool isPrivate}) async {
     final response = await apiClient.put(ApiEndpoints.updatePrivacySettings, data: {'isPrivate': isPrivate});
+    return response.data as Map<String, dynamic>;
+  }
+
+  @override
+  Future<Map<String, dynamic>> updateProfile({
+    required String fullName,
+    String? bio,
+    String? location,
+    String? website,
+    String? businessEmail,
+    bool? isPrivate,
+    File? profilePicture,
+    File? coverPhoto,
+  }) async {
+    final formData = FormData();
+    formData.fields.add(MapEntry('fullName', fullName));
+    if (bio != null) formData.fields.add(MapEntry('bio', bio));
+    if (location != null) formData.fields.add(MapEntry('location', location));
+    if (website != null) formData.fields.add(MapEntry('website', website));
+    if (businessEmail != null) formData.fields.add(MapEntry('businessEmail', businessEmail));
+    if (isPrivate != null) formData.fields.add(MapEntry('isPrivate', isPrivate.toString()));
+
+    if (profilePicture != null) {
+      final filename = profilePicture.path.split('/').last;
+      formData.files.add(
+        MapEntry('profilePicture', await MultipartFile.fromFile(profilePicture.path, filename: filename)),
+      );
+    }
+    if (coverPhoto != null) {
+      final filename = coverPhoto.path.split('/').last;
+      formData.files.add(
+        MapEntry('coverPhoto', await MultipartFile.fromFile(coverPhoto.path, filename: filename)),
+      );
+    }
+
+    final response = await apiClient.put(ApiEndpoints.updateProfile, data: formData);
     return response.data as Map<String, dynamic>;
   }
 }

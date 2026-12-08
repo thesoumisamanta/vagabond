@@ -7,12 +7,28 @@ import 'package:vagabond/features/notification/presentation/bloc/notification_st
 
 class NotificationBloc extends Bloc<NotificationEvent, NotificationState> {
   final NotificationRepository notificationRepository;
+  final Set<String> _acknowledgedNotificationIds = <String>{};
+  bool _hasVisitedNotifications = false;
+  bool _isOnNotificationScreen = false;
+  bool _acknowledgeNextFetch = false;
 
   NotificationBloc({required this.notificationRepository}) : super(const NotificationInitial()) {
     on<GetNotificationsRequested>(_onGetNotificationsRequested);
     on<MarkNotificationAsReadRequested>(_onMarkNotificationAsReadRequested);
     on<MarkAllNotificationsAsReadRequested>(_onMarkAllNotificationsAsReadRequested);
     on<DeleteNotificationRequested>(_onDeleteNotificationRequested);
+    on<NotificationScreenOpened>(_onNotificationScreenOpened);
+    on<NotificationScreenClosed>(_onNotificationScreenClosed);
+  }
+
+  int _computeBellUnreadCount(List<NotificationEntity> notifications, int serverUnreadCount) {
+    if (_isOnNotificationScreen || _acknowledgeNextFetch) {
+      return 0;
+    }
+    if (!_hasVisitedNotifications) {
+      return serverUnreadCount;
+    }
+    return notifications.where((n) => !n.isRead && !_acknowledgedNotificationIds.contains(n.id)).length;
   }
 
   Future<void> _onGetNotificationsRequested(GetNotificationsRequested event, Emitter<NotificationState> emit) async {
@@ -25,10 +41,16 @@ class NotificationBloc extends Bloc<NotificationEvent, NotificationState> {
       final response = await notificationRepository.getNotifications(page: event.page, limit: event.limit);
 
       if (event.page == 1) {
+        if (_isOnNotificationScreen || _acknowledgeNextFetch) {
+          _acknowledgedNotificationIds.addAll(response.notifications.map((n) => n.id));
+          _acknowledgeNextFetch = false;
+        }
+        final bellUnreadCount = _computeBellUnreadCount(response.notifications, response.unreadCount);
         emit(
           NotificationLoadSuccess(
             notifications: response.notifications,
             unreadCount: response.unreadCount,
+            bellUnreadCount: bellUnreadCount,
             currentPage: response.currentPage,
             totalPages: response.totalPages,
             hasReachedMax: response.currentPage >= response.totalPages,
@@ -36,10 +58,16 @@ class NotificationBloc extends Bloc<NotificationEvent, NotificationState> {
         );
       } else {
         if (currentState is NotificationLoadSuccess) {
+          final mergedNotifications = [...currentState.notifications, ...response.notifications];
+          if (_isOnNotificationScreen) {
+            _acknowledgedNotificationIds.addAll(response.notifications.map((n) => n.id));
+          }
+          final bellUnreadCount = _computeBellUnreadCount(mergedNotifications, response.unreadCount);
           emit(
             NotificationLoadSuccess(
-              notifications: [...currentState.notifications, ...response.notifications],
+              notifications: mergedNotifications,
               unreadCount: response.unreadCount, // Use the latest unreadCount from server
+              bellUnreadCount: bellUnreadCount,
               currentPage: response.currentPage,
               totalPages: response.totalPages,
               hasReachedMax: response.currentPage >= response.totalPages,
@@ -70,8 +98,15 @@ class NotificationBloc extends Bloc<NotificationEvent, NotificationState> {
       final updatedUnreadCount = wasUnread
           ? (currentState.unreadCount - 1).clamp(0, double.infinity).toInt()
           : currentState.unreadCount;
+      final updatedBellCount = _computeBellUnreadCount(updatedNotifications, updatedUnreadCount);
 
-      emit(currentState.copyWith(notifications: updatedNotifications, unreadCount: updatedUnreadCount));
+      emit(
+        currentState.copyWith(
+          notifications: updatedNotifications,
+          unreadCount: updatedUnreadCount,
+          bellUnreadCount: updatedBellCount,
+        ),
+      );
 
       try {
         await notificationRepository.markAsRead(id: event.id);
@@ -92,7 +127,7 @@ class NotificationBloc extends Bloc<NotificationEvent, NotificationState> {
         return n.copyWith(isRead: true);
       }).toList();
 
-      emit(currentState.copyWith(notifications: updatedNotifications, unreadCount: 0));
+      emit(currentState.copyWith(notifications: updatedNotifications, unreadCount: 0, bellUnreadCount: 0));
 
       try {
         await notificationRepository.markAllAsRead();
@@ -113,8 +148,15 @@ class NotificationBloc extends Bloc<NotificationEvent, NotificationState> {
       final updatedUnreadCount = !target.isRead
           ? (currentState.unreadCount - 1).clamp(0, double.infinity).toInt()
           : currentState.unreadCount;
+      final updatedBellCount = _computeBellUnreadCount(updatedNotifications, updatedUnreadCount);
 
-      emit(currentState.copyWith(notifications: updatedNotifications, unreadCount: updatedUnreadCount));
+      emit(
+        currentState.copyWith(
+          notifications: updatedNotifications,
+          unreadCount: updatedUnreadCount,
+          bellUnreadCount: updatedBellCount,
+        ),
+      );
 
       try {
         await notificationRepository.deleteNotification(id: event.id);
@@ -122,6 +164,24 @@ class NotificationBloc extends Bloc<NotificationEvent, NotificationState> {
         // Rollback on failure if needed
       }
     }
+  }
+
+  void _onNotificationScreenOpened(NotificationScreenOpened event, Emitter<NotificationState> emit) {
+    _hasVisitedNotifications = true;
+    _isOnNotificationScreen = true;
+    _acknowledgeNextFetch = true;
+
+    final currentState = state;
+    if (currentState is NotificationLoadSuccess) {
+      _acknowledgedNotificationIds.addAll(currentState.notifications.map((n) => n.id));
+      if (currentState.bellUnreadCount != 0) {
+        emit(currentState.copyWith(bellUnreadCount: 0));
+      }
+    }
+  }
+
+  void _onNotificationScreenClosed(NotificationScreenClosed event, Emitter<NotificationState> emit) {
+    _isOnNotificationScreen = false;
   }
 }
 

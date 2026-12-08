@@ -1,3 +1,5 @@
+import 'dart:io';
+
 abstract class AuthEvent {
   const AuthEvent();
 }
@@ -56,4 +58,26 @@ class UpdatePrivacySettingsRequested extends AuthEvent {
   final bool isPrivate;
 
   const UpdatePrivacySettingsRequested({required this.isPrivate});
+}
+
+class UpdateProfileRequested extends AuthEvent {
+  final String fullName;
+  final String? bio;
+  final String? location;
+  final String? website;
+  final String? businessEmail;
+  final bool? isPrivate;
+  final File? profilePicture;
+  final File? coverPhoto;
+
+  const UpdateProfileRequested({
+    required this.fullName,
+    this.bio,
+    this.location,
+    this.website,
+    this.businessEmail,
+    this.isPrivate,
+    this.profilePicture,
+    this.coverPhoto,
+  });
 }

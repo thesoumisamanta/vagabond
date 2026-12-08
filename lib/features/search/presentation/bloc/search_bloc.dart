@@ -40,7 +40,14 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
         final postsResponse = await searchRepository.getUserPosts(userId: event.id);
         posts = postsResponse.posts;
       } catch (_) {}
-      final updatedProfile = UserProfile(user: profile.user, isFollowing: profile.isFollowing, posts: posts);
+      final updatedProfile = UserProfile(
+        user: profile.user,
+        isFollowing: profile.isFollowing,
+        posts: posts,
+        areasVisitedCount: profile.areasVisitedCount,
+        mutualFollowersCount: profile.mutualFollowersCount,
+        mutualFollowers: profile.mutualFollowers,
+      );
       emit(ProfileSuccess(profile: updatedProfile));
     } catch (e) {
       emit(ProfileFailure(error: e.toString().replaceAll('Exception: ', '')));
@@ -62,7 +69,14 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
 
         final updatedUser = user.copyWith(followersCount: newFollowersCount);
 
-        final updatedProfile = UserProfile(user: updatedUser, isFollowing: isFollowing, posts: profile.posts);
+        final updatedProfile = UserProfile(
+          user: updatedUser,
+          isFollowing: isFollowing,
+          posts: profile.posts,
+          areasVisitedCount: profile.areasVisitedCount,
+          mutualFollowersCount: profile.mutualFollowersCount,
+          mutualFollowers: profile.mutualFollowers,
+        );
 
         emit(ProfileSuccess(profile: updatedProfile));
       } catch (e) {

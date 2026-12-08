@@ -6,6 +6,11 @@ class NotificationTile extends StatelessWidget {
   final NotificationEntity notification;
   final VoidCallback onTap;
 
+  static const Color unreadBackgroundColor = Color(0x3D6366F1);
+  static const Color readBackgroundColor = Color(0x05FFFFFF);
+  static const Color unreadBorderColor = Color(0xA6818CF8);
+  static const Color readBorderColor = Color(0x0DFFFFFF);
+
   const NotificationTile({super.key, required this.notification, required this.onTap});
 
   @override
@@ -15,11 +20,11 @@ class NotificationTile extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(12.0),
         decoration: BoxDecoration(
-          color: notification.isRead ? Colors.white.withOpacity(0.02) : const Color(0xFF6366F1).withOpacity(0.08),
+          color: notification.isRead ? readBackgroundColor : unreadBackgroundColor,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: notification.isRead ? Colors.white.withOpacity(0.05) : const Color(0xFF6366F1).withOpacity(0.2),
-            width: 1,
+            color: notification.isRead ? readBorderColor : unreadBorderColor,
+            width: notification.isRead ? 1 : 1.2,
           ),
         ),
         child: Row(
@@ -30,8 +35,8 @@ class NotificationTile extends StatelessWidget {
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 border: Border.all(
-                  color: notification.isRead ? Colors.white.withOpacity(0.2) : const Color(0xFF6366F1),
-                  width: 1.5,
+                  color: notification.isRead ? Colors.white.withOpacity(0.2) : const Color(0xFF818CF8),
+                  width: notification.isRead ? 1.5 : 2,
                 ),
               ),
               child: CircleAvatar(
@@ -78,6 +83,19 @@ class NotificationTile extends StatelessWidget {
                 ],
               ),
             ),
+
+            // Unread dot indicator
+            if (!notification.isRead) ...[
+              const SizedBox(width: 8),
+              Container(
+                width: 8,
+                height: 8,
+                decoration: const BoxDecoration(
+                  color: Color(0xFF818CF8),
+                  shape: BoxShape.circle,
+                ),
+              ),
+            ],
 
             // Post Thumbnail (if exists)
             if (notification.post != null && notification.post!.media.isNotEmpty) ...[
