@@ -33,6 +33,12 @@ class GoogleLoginRequested extends AuthEvent {
   const GoogleLoginRequested({this.accountType = 'personal'});
 }
 
+class SyncFcmTokenRequested extends AuthEvent {
+  final String? token;
+
+  const SyncFcmTokenRequested({this.token});
+}
+
 class AppStarted extends AuthEvent {
   const AppStarted();
 }

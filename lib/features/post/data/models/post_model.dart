@@ -8,6 +8,8 @@ class PostUserModel extends PostUser {
     required super.profilePicture,
     required super.accountType,
     required super.isVerified,
+    super.hasActiveStory = false,
+    super.hasUnviewedStory = false,
   });
 
   factory PostUserModel.fromJson(Map<String, dynamic> json) {
@@ -26,6 +28,8 @@ class PostUserModel extends PostUser {
       profilePicture: profilePicUrl,
       accountType: json['accountType'] ?? '',
       isVerified: json['isVerified'] ?? false,
+      hasActiveStory: json['hasActiveStory'] ?? false,
+      hasUnviewedStory: json['hasUnviewedStory'] ?? false,
     );
   }
 
@@ -37,6 +41,8 @@ class PostUserModel extends PostUser {
       'profilePicture': profilePicture,
       'accountType': accountType,
       'isVerified': isVerified,
+      'hasActiveStory': hasActiveStory,
+      'hasUnviewedStory': hasUnviewedStory,
     };
   }
 }

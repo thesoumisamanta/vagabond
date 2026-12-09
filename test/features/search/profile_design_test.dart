@@ -5,6 +5,7 @@ import 'package:vagabond/features/auth/domain/entities/user.dart';
 import 'package:vagabond/features/search/data/models/user_profile_model.dart';
 import 'package:vagabond/features/search/domain/entities/search_user.dart';
 import 'package:vagabond/features/search/presentation/widgets/profile_header.dart';
+import 'package:vagabond/features/search/presentation/widgets/user_list_item.dart';
 
 User _makeUser({
   String id = 'u2',
@@ -62,6 +63,7 @@ void main() {
           'createdAt': '2026-12-01T00:00:00Z',
         },
         'isFollowing': false,
+        'isFollowedBy': true,
         'areasVisitedCount': 19,
         'mutualFollowersCount': 4,
         'mutualFollowers': [
@@ -86,6 +88,7 @@ void main() {
     });
 
     expect(model.isFollowing, isFalse);
+    expect(model.isFollowedBy, isTrue);
     expect(model.areasVisitedCount, 19);
     expect(model.mutualFollowersCount, 4);
     expect(model.mutualFollowers.length, 2);
@@ -153,5 +156,105 @@ void main() {
     expect(followTapped, isTrue);
     expect(messageTapped, isTrue);
     expect(contactTapped, isTrue);
+  });
+
+  testWidgets('ProfileHeader shows Follow Back when user follows me and I do not follow them', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          backgroundColor: const Color(0xFF0F172A),
+          body: SingleChildScrollView(
+            child: ProfileHeader(
+              user: _makeUser(),
+              isFollowing: false,
+              isFollowedBy: true,
+              isSelf: false,
+              onFollowToggle: () {},
+              onMessageTap: () {},
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(
+      find.descendant(of: find.byType(InkWell), matching: find.text(AppStrings.searchFollowBackButton)),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: find.byType(InkWell), matching: find.text(AppStrings.searchFollowButton)),
+      findsNothing,
+    );
+    expect(
+      find.descendant(of: find.byType(InkWell), matching: find.text(AppStrings.searchFollowingButton)),
+      findsNothing,
+    );
+  });
+
+  testWidgets('ProfileHeader shows Following once mutual follow is established', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          backgroundColor: const Color(0xFF0F172A),
+          body: SingleChildScrollView(
+            child: ProfileHeader(
+              user: _makeUser(),
+              isFollowing: true,
+              isFollowedBy: true,
+              isSelf: false,
+              onFollowToggle: () {},
+              onMessageTap: () {},
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(
+      find.descendant(of: find.byType(InkWell), matching: find.text(AppStrings.searchFollowingButton)),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: find.byType(InkWell), matching: find.text(AppStrings.searchFollowBackButton)),
+      findsNothing,
+    );
+  });
+
+  testWidgets('UserListItem displays You instead of fullName when isCurrentUser is true', (tester) async {
+    const selfUser = SearchUser(
+      id: 'me-1',
+      username: 'soumi_travel',
+      fullName: 'Soumi Samanta',
+      profilePicture: '',
+      accountType: 'personal',
+      isVerified: false,
+    );
+    const otherUser = SearchUser(
+      id: 'u2',
+      username: 'elena.roams',
+      fullName: 'Elena Vance',
+      profilePicture: '',
+      accountType: 'personal',
+      isVerified: false,
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          backgroundColor: const Color(0xFF0F172A),
+          body: Column(
+            children: [
+              UserListItem(user: selfUser, isCurrentUser: true, onTap: () {}),
+              UserListItem(user: otherUser, isCurrentUser: false, onTap: () {}),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('soumi_travel'), findsOneWidget);
+    expect(find.text(AppStrings.searchCurrentUserLabel), findsOneWidget);
+    expect(find.text('Soumi Samanta'), findsNothing);
+    expect(find.text('Elena Vance'), findsOneWidget);
   });
 }

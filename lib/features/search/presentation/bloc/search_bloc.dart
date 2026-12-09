@@ -43,8 +43,13 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
       final updatedProfile = UserProfile(
         user: profile.user,
         isFollowing: profile.isFollowing,
+        isFollowedBy: profile.isFollowedBy,
+        hasActiveStory: profile.hasActiveStory,
+        hasUnviewedStory: profile.hasUnviewedStory,
+        followingUserIds: profile.followingUserIds,
         posts: posts,
         areasVisitedCount: profile.areasVisitedCount,
+        visitedPlaces: profile.visitedPlaces,
         mutualFollowersCount: profile.mutualFollowersCount,
         mutualFollowers: profile.mutualFollowers,
       );
@@ -72,8 +77,13 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
         final updatedProfile = UserProfile(
           user: updatedUser,
           isFollowing: isFollowing,
+          isFollowedBy: profile.isFollowedBy,
+          hasActiveStory: profile.hasActiveStory,
+          hasUnviewedStory: profile.hasUnviewedStory,
+          followingUserIds: profile.followingUserIds,
           posts: profile.posts,
           areasVisitedCount: profile.areasVisitedCount,
+          visitedPlaces: profile.visitedPlaces,
           mutualFollowersCount: profile.mutualFollowersCount,
           mutualFollowers: profile.mutualFollowers,
         );

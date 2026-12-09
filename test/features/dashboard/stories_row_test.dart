@@ -29,6 +29,9 @@ class _FakeAuthRepository implements AuthRepository {
       const LoginResult(success: true);
 
   @override
+  Future<void> syncFcmToken({String? token}) async {}
+
+  @override
   Future<String> register({
     required String email,
     required String username,

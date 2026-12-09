@@ -181,12 +181,6 @@ class _StoryAvatarItem extends StatelessWidget {
   });
 
   BoxDecoration _ringDecoration() {
-    if (!hasStories) {
-      return BoxDecoration(
-        shape: BoxShape.circle,
-        border: Border.all(color: Colors.white.withOpacity(0.15), width: 1.5),
-      );
-    }
     if (hasUnviewed) {
       return const BoxDecoration(
         shape: BoxShape.circle,
@@ -205,6 +199,22 @@ class _StoryAvatarItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final circleAvatar = CircleAvatar(
+      radius: 26,
+      backgroundColor: Colors.white.withOpacity(0.05),
+      backgroundImage: imageUrl.isNotEmpty ? CachedNetworkImageProvider(imageUrl) : null,
+      child: imageUrl.isEmpty
+          ? Text(
+              fallbackInitial,
+              style: const TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+                color: Colors.white,
+              ),
+            )
+          : null,
+    );
+
     return Padding(
       padding: const EdgeInsets.only(right: 16),
       child: Column(
@@ -213,29 +223,17 @@ class _StoryAvatarItem extends StatelessWidget {
             children: [
               GestureDetector(
                 onTap: onTap,
-                child: Container(
-                  padding: EdgeInsets.all(hasStories && hasUnviewed ? 2.5 : 2),
-                  decoration: _ringDecoration(),
-                  child: Container(
-                    padding: const EdgeInsets.all(2),
-                    decoration: const BoxDecoration(color: Color(0xFF0F172A), shape: BoxShape.circle),
-                    child: CircleAvatar(
-                      radius: 26,
-                      backgroundColor: Colors.white.withOpacity(0.05),
-                      backgroundImage: imageUrl.isNotEmpty ? CachedNetworkImageProvider(imageUrl) : null,
-                      child: imageUrl.isEmpty
-                          ? Text(
-                              fallbackInitial,
-                              style: const TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.white,
-                              ),
-                            )
-                          : null,
-                    ),
-                  ),
-                ),
+                child: hasStories
+                    ? Container(
+                        padding: EdgeInsets.all(hasUnviewed ? 2.5 : 2),
+                        decoration: _ringDecoration(),
+                        child: Container(
+                          padding: const EdgeInsets.all(2),
+                          decoration: const BoxDecoration(color: Color(0xFF0F172A), shape: BoxShape.circle),
+                          child: circleAvatar,
+                        ),
+                      )
+                    : circleAvatar,
               ),
               if (showAddBadge)
                 Positioned(

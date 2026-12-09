@@ -6,6 +6,7 @@ import 'package:vagabond/features/dashboard/presentation/home/screens/home_scree
 import 'package:vagabond/core/constants/app_strings.dart';
 import 'package:vagabond/features/notification/presentation/bloc/notification_bloc.dart';
 import 'package:vagabond/features/notification/presentation/bloc/notification_state.dart';
+import 'package:vagabond/features/story/presentation/widgets/story_ring_avatar.dart';
 
 class HomeTab extends StatelessWidget {
   const HomeTab({super.key});
@@ -90,29 +91,23 @@ class HomeTab extends StatelessWidget {
                     },
                   ),
                   const SizedBox(width: 8),
-                  // Profile avatar
-                  GestureDetector(
-                    onTap: () => context.push('/profile'),
-                    child: Container(
-                      padding: const EdgeInsets.all(2),
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(color: const Color(0xFF6366F1), width: 1.5),
-                      ),
-                      child: CircleAvatar(
+                  // Profile avatar (with story highlighter when logged-in user has active stories)
+                  Builder(
+                    builder: (context) {
+                      final storyStatus = user != null
+                          ? resolveUserStoryStatusSafe(context, userId: user.id)
+                          : (hasActiveStory: false, hasUnviewedStory: false);
+                      return StoryRingAvatar(
+                        imageUrl: user?.profilePictureUrl ?? '',
+                        fallbackInitial: user?.fullName ?? 'U',
                         radius: 18,
-                        backgroundColor: const Color(0xFF6366F1).withOpacity(0.2),
-                        backgroundImage: user != null && user.profilePictureUrl.isNotEmpty
-                            ? NetworkImage(user.profilePictureUrl)
-                            : null,
-                        child: user == null || user.profilePictureUrl.isEmpty
-                            ? Text(
-                                user != null && user.fullName.isNotEmpty ? user.fullName[0].toUpperCase() : 'U',
-                                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.white),
-                              )
-                            : null,
-                      ),
-                    ),
+                        hasActiveStory: storyStatus.hasActiveStory,
+                        hasUnviewedStory: storyStatus.hasUnviewedStory,
+                        defaultBorderColor: const Color(0xFF6366F1),
+                        defaultBorderWidth: 1.5,
+                        onTap: () => context.push('/profile'),
+                      );
+                    },
                   ),
                 ],
               ),

@@ -1,21 +1,25 @@
 import 'dart:ui';
 
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:vagabond/core/constants/app_strings.dart';
 import 'package:vagabond/features/auth/domain/entities/user.dart';
 import 'package:vagabond/features/search/domain/entities/search_user.dart';
+import 'package:vagabond/features/story/presentation/widgets/story_ring_avatar.dart';
 
 class ProfileHeader extends StatelessWidget {
   final User user;
   final bool isFollowing;
+  final bool isFollowedBy;
   final bool isSelf;
+  final bool hasActiveStory;
+  final bool hasUnviewedStory;
   final int areasVisitedCount;
   final int mutualFollowersCount;
   final List<SearchUser> mutualFollowers;
   final bool isPrivateAndNotFollowing;
   final VoidCallback onFollowToggle;
   final VoidCallback onMessageTap;
+  final VoidCallback? onAvatarTap;
   final VoidCallback? onEditProfileTap;
   final VoidCallback? onFollowersTap;
   final VoidCallback? onFollowingTap;
@@ -25,13 +29,17 @@ class ProfileHeader extends StatelessWidget {
     super.key,
     required this.user,
     required this.isFollowing,
+    this.isFollowedBy = false,
     required this.isSelf,
+    this.hasActiveStory = false,
+    this.hasUnviewedStory = false,
     this.areasVisitedCount = 0,
     this.mutualFollowersCount = 0,
     this.mutualFollowers = const [],
     this.isPrivateAndNotFollowing = false,
     required this.onFollowToggle,
     required this.onMessageTap,
+    this.onAvatarTap,
     this.onEditProfileTap,
     this.onFollowersTap,
     this.onFollowingTap,
@@ -103,36 +111,25 @@ class ProfileHeader extends StatelessWidget {
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    Container(
-                      padding: const EdgeInsets.all(3),
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(color: const Color(0xFF6366F1), width: 2.5),
-                        boxShadow: [
-                          BoxShadow(
-                            color: const Color(0xFF6366F1).withOpacity(0.25),
-                            blurRadius: 12,
-                            spreadRadius: 1,
-                          ),
-                        ],
-                      ),
-                      child: CircleAvatar(
-                        radius: 40,
-                        backgroundColor: const Color(0xFF6366F1).withOpacity(0.2),
-                        backgroundImage: user.profilePictureUrl.isNotEmpty
-                            ? CachedNetworkImageProvider(user.profilePictureUrl)
-                            : null,
-                        child: user.profilePictureUrl.isEmpty
-                            ? Text(
-                                user.fullName.isNotEmpty ? user.fullName[0].toUpperCase() : 'U',
-                                style: const TextStyle(
-                                  fontSize: 28,
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.white,
-                                ),
-                              )
-                            : null,
-                      ),
+                    Builder(
+                      builder: (context) {
+                        final storyStatus = resolveUserStoryStatusSafe(
+                          context,
+                          userId: user.id,
+                          fallbackHasActiveStory: hasActiveStory,
+                          fallbackHasUnviewedStory: hasUnviewedStory,
+                        );
+                        return StoryRingAvatar(
+                          imageUrl: user.profilePictureUrl,
+                          fallbackInitial: user.fullName,
+                          radius: 40,
+                          hasActiveStory: storyStatus.hasActiveStory,
+                          hasUnviewedStory: storyStatus.hasUnviewedStory,
+                          defaultBorderColor: const Color(0xFF6366F1),
+                          defaultBorderWidth: 2.5,
+                          onTap: storyStatus.hasActiveStory ? onAvatarTap : null,
+                        );
+                      },
                     ),
                     const SizedBox(width: 16),
                     Expanded(
@@ -328,7 +325,9 @@ class ProfileHeader extends StatelessWidget {
                       Expanded(
                         child: _ProfileActionPillButton(
                           icon: isFollowing ? Icons.check_rounded : Icons.person_add_alt_1_outlined,
-                          label: isFollowing ? AppStrings.searchFollowingButton : AppStrings.searchFollowButton,
+                          label: isFollowing
+                              ? AppStrings.searchFollowingButton
+                              : (isFollowedBy ? AppStrings.searchFollowBackButton : AppStrings.searchFollowButton),
                           isPrimary: !isFollowing,
                           onTap: onFollowToggle,
                         ),
@@ -433,21 +432,23 @@ class _ProfileActionPillButton extends StatelessWidget {
           borderRadius: BorderRadius.circular(24),
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 8),
+            padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 6),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(icon, color: Colors.white, size: 16),
-                const SizedBox(width: 6),
+                Icon(icon, color: Colors.white, size: 15),
+                const SizedBox(width: 4),
                 Flexible(
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
                 ),

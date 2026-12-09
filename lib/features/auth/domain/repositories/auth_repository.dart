@@ -5,6 +5,7 @@ import 'package:vagabond/features/auth/domain/entities/user.dart';
 abstract class AuthRepository {
   Future<LoginResult> login(String emailOrUsername, String password);
   Future<LoginResult> loginWithGoogle({String accountType = 'personal'});
+  Future<void> syncFcmToken({String? token});
   Future<String> register({
     required String email,
     required String username,

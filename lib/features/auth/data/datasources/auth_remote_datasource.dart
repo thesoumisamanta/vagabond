@@ -13,7 +13,9 @@ abstract class AuthRemoteDataSource {
     required String accountType,
   });
 
-  Future<Map<String, dynamic>> login({required String emailOrUsername, required String password});
+  Future<Map<String, dynamic>> login({required String emailOrUsername, required String password, String? fcmToken});
+
+  Future<void> updateFcmToken({required String fcmToken});
 
   Future<Map<String, dynamic>> googleLogin({
     String? idToken,
@@ -71,12 +73,25 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   }
 
   @override
-  Future<Map<String, dynamic>> login({required String emailOrUsername, required String password}) async {
+  Future<Map<String, dynamic>> login({
+    required String emailOrUsername,
+    required String password,
+    String? fcmToken,
+  }) async {
     final response = await apiClient.post(
       ApiEndpoints.login,
-      data: {'emailOrUsername': emailOrUsername, 'password': password},
+      data: {
+        'emailOrUsername': emailOrUsername,
+        'password': password,
+        if (fcmToken != null && fcmToken.isNotEmpty) 'fcmToken': fcmToken,
+      },
     );
     return response.data as Map<String, dynamic>;
+  }
+
+  @override
+  Future<void> updateFcmToken({required String fcmToken}) async {
+    await apiClient.put(ApiEndpoints.fcmToken, data: {'fcmToken': fcmToken});
   }
 
   @override

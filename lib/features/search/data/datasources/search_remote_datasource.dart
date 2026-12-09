@@ -1,7 +1,9 @@
 import 'package:vagabond/core/network/api_client.dart';
+import 'package:vagabond/core/network/api_endpoints.dart';
 import 'package:vagabond/features/post/data/models/post_model.dart';
 import 'package:vagabond/features/search/data/models/search_user_model.dart';
 import 'package:vagabond/features/search/data/models/user_profile_model.dart';
+import 'package:vagabond/features/search/data/models/visited_place_model.dart';
 
 abstract class SearchRemoteDataSource {
   Future<List<SearchUserModel>> searchUsers({required String query});
@@ -10,6 +12,23 @@ abstract class SearchRemoteDataSource {
   Future<List<SearchUserModel>> getFollowers({required String id});
   Future<List<SearchUserModel>> getFollowing({required String id});
   Future<FeedResponseModel> getUserPosts({required String userId, int page = 1, int limit = 12});
+  Future<List<VisitedPlaceModel>> getMyVisitedPlaces();
+  Future<List<VisitedPlaceModel>> addVisitedPlace({
+    required String name,
+    required double latitude,
+    required double longitude,
+    required DateTime visitedAt,
+    String notes = '',
+  });
+  Future<List<VisitedPlaceModel>> updateVisitedPlace({
+    required String placeId,
+    required String name,
+    required double latitude,
+    required double longitude,
+    required DateTime visitedAt,
+    String notes = '',
+  });
+  Future<List<VisitedPlaceModel>> deleteVisitedPlace({required String placeId});
 }
 
 class SearchRemoteDataSourceImpl implements SearchRemoteDataSource {
@@ -66,5 +85,66 @@ class SearchRemoteDataSourceImpl implements SearchRemoteDataSource {
   Future<FeedResponseModel> getUserPosts({required String userId, int page = 1, int limit = 12}) async {
     final response = await apiClient.get('posts/user/$userId', queryParameters: {'page': page, 'limit': limit});
     return FeedResponseModel.fromJson(response.data as Map<String, dynamic>);
+  }
+
+  List<VisitedPlaceModel> _extractVisitedPlaces(dynamic responseData) {
+    final map = responseData as Map<String, dynamic>;
+    final data = map['data'] as Map<String, dynamic>?;
+    return VisitedPlaceModel.parseAndSortList(data?['visitedPlaces']);
+  }
+
+  @override
+  Future<List<VisitedPlaceModel>> getMyVisitedPlaces() async {
+    final response = await apiClient.get(ApiEndpoints.visitedPlaces);
+    return _extractVisitedPlaces(response.data);
+  }
+
+  @override
+  Future<List<VisitedPlaceModel>> addVisitedPlace({
+    required String name,
+    required double latitude,
+    required double longitude,
+    required DateTime visitedAt,
+    String notes = '',
+  }) async {
+    final response = await apiClient.post(
+      ApiEndpoints.visitedPlaces,
+      data: {
+        'name': name,
+        'latitude': latitude,
+        'longitude': longitude,
+        'visitedAt': visitedAt.toUtc().toIso8601String(),
+        'notes': notes,
+      },
+    );
+    return _extractVisitedPlaces(response.data);
+  }
+
+  @override
+  Future<List<VisitedPlaceModel>> updateVisitedPlace({
+    required String placeId,
+    required String name,
+    required double latitude,
+    required double longitude,
+    required DateTime visitedAt,
+    String notes = '',
+  }) async {
+    final response = await apiClient.put(
+      '${ApiEndpoints.visitedPlaces}/$placeId',
+      data: {
+        'name': name,
+        'latitude': latitude,
+        'longitude': longitude,
+        'visitedAt': visitedAt.toUtc().toIso8601String(),
+        'notes': notes,
+      },
+    );
+    return _extractVisitedPlaces(response.data);
+  }
+
+  @override
+  Future<List<VisitedPlaceModel>> deleteVisitedPlace({required String placeId}) async {
+    final response = await apiClient.delete('${ApiEndpoints.visitedPlaces}/$placeId');
+    return _extractVisitedPlaces(response.data);
   }
 }

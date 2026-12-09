@@ -14,6 +14,7 @@ class SocketService {
   final _stopTypingController = StreamController<Map<String, dynamic>>.broadcast();
   final _onlineController = StreamController<Map<String, dynamic>>.broadcast();
   final _offlineController = StreamController<Map<String, dynamic>>.broadcast();
+  final _notificationController = StreamController<Map<String, dynamic>>.broadcast();
 
   Stream<Map<String, dynamic>> get onMessageReceived => _messageController.stream;
   Stream<Map<String, dynamic>> get onMessagesRead => _readController.stream;
@@ -24,6 +25,7 @@ class SocketService {
   Stream<Map<String, dynamic>> get onUserStopTyping => _stopTypingController.stream;
   Stream<Map<String, dynamic>> get onUserOnline => _onlineController.stream;
   Stream<Map<String, dynamic>> get onUserOffline => _offlineController.stream;
+  Stream<Map<String, dynamic>> get onNotificationReceived => _notificationController.stream;
 
   bool get isConnected => _socket?.connected ?? false;
 
@@ -104,6 +106,12 @@ class SocketService {
     _socket!.on('user_offline', (data) {
       if (data is Map<String, dynamic>) {
         _offlineController.add(data);
+      }
+    });
+
+    _socket!.on('new_notification', (data) {
+      if (data is Map<String, dynamic>) {
+        _notificationController.add(data);
       }
     });
   }

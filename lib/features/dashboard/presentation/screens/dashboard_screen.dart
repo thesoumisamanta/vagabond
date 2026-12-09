@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -13,7 +14,10 @@ import 'package:vagabond/features/dashboard/presentation/widgets/home_tab.dart';
 import 'package:vagabond/features/chat/presentation/screens/inbox_screen.dart';
 import 'package:vagabond/features/chat/presentation/bloc/chat_bloc.dart';
 import 'package:vagabond/features/chat/presentation/bloc/chat_event.dart';
+import 'package:vagabond/core/services/notification_service.dart';
+import 'package:vagabond/core/services/socket_service.dart';
 import 'package:vagabond/core/services/storage_service.dart';
+import 'package:vagabond/features/notification/data/models/notification_model.dart';
 import 'package:vagabond/features/notification/presentation/bloc/notification_bloc.dart';
 import 'package:vagabond/features/notification/presentation/bloc/notification_event.dart';
 
@@ -26,6 +30,7 @@ class DashboardScreen extends StatefulWidget {
 
 class _DashboardScreenState extends State<DashboardScreen> {
   int _selectedIndex = 0;
+  StreamSubscription<Map<String, dynamic>>? _notificationSub;
 
   Widget _buildContent(int index) {
     switch (index) {
@@ -71,6 +76,31 @@ class _DashboardScreenState extends State<DashboardScreen> {
   @override
   void initState() {
     super.initState();
+    context.read<StoryBloc>().add(const GetFollowingStoriesRequested());
+    _notificationSub = sl<SocketService>().onNotificationReceived.listen((payload) {
+      if (!mounted) return;
+      final notifJson = payload['notification'];
+      if (notifJson is Map<String, dynamic>) {
+        final entity = NotificationModel.fromJson(notifJson);
+        context.read<NotificationBloc>().add(NotificationReceived(notification: entity));
+
+        final senderName = entity.sender.fullName.isNotEmpty
+            ? entity.sender.fullName
+            : entity.sender.username;
+        final title = senderName.isNotEmpty ? senderName : 'Vagabond';
+        NotificationService.showFromSocketEvent(
+          dedupKey: entity.id,
+          title: title,
+          body: entity.message,
+          data: {
+            'type': entity.type,
+            'notificationId': entity.id,
+            if (entity.post != null) 'postId': entity.post!.id,
+            if (entity.sender.id.isNotEmpty) 'userId': entity.sender.id,
+          },
+        );
+      }
+    });
     sl<StorageService>().getAccessToken().then((token) {
       if (token != null && mounted) {
         context.read<ChatBloc>().add(ConnectSocketRequested(token: token));
@@ -80,11 +110,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   @override
+  void dispose() {
+    _notificationSub?.cancel();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final bottomPadding = MediaQuery.of(context).padding.bottom;
-    return BlocProvider<StoryBloc>(
-      create: (context) => sl<StoryBloc>()..add(const GetFollowingStoriesRequested()),
-      child: Scaffold(
+    return Scaffold(
         body: Container(
           decoration: const BoxDecoration(
             gradient: LinearGradient(
@@ -168,7 +202,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ),
           ),
         ),
-      ),
     );
   }
 }

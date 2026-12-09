@@ -17,6 +17,7 @@ import 'package:vagabond/features/post/presentation/bloc/post_bloc.dart';
 import 'package:vagabond/features/chat/presentation/bloc/chat_bloc.dart';
 import 'package:vagabond/core/constants/app_strings.dart';
 import 'package:vagabond/features/notification/presentation/bloc/notification_bloc.dart';
+import 'package:vagabond/features/story/presentation/bloc/story_bloc.dart';
 import 'package:vagabond/firebase_options.dart';
 
 void main() async {
@@ -65,15 +66,47 @@ class _MyAppState extends State<MyApp> {
   final FirebaseAnalytics _analytics = FirebaseAnalytics.instance;
   late final FirebaseAnalyticsObserver _observer = FirebaseAnalyticsObserver(analytics: _analytics);
   late final GoRouter _router = appRouter(_observer);
+  late final AuthBloc _authBloc = sl<AuthBloc>()..add(const AppStarted());
+
+  @override
+  void initState() {
+    super.initState();
+    NotificationService.setCallbacks(
+      onTokenRefresh: (token) async {
+        _authBloc.add(SyncFcmTokenRequested(token: token));
+      },
+      onNotificationTap: (data) {
+        final chatId = data['chatId']?.toString();
+        final postId = data['postId']?.toString();
+        final userId = data['userId']?.toString();
+        if (chatId != null && chatId.isNotEmpty) {
+          _router.push('/chat/$chatId');
+        } else if (postId != null && postId.isNotEmpty) {
+          _router.push('/post/$postId');
+        } else if (userId != null && userId.isNotEmpty) {
+          _router.push('/profile/$userId');
+        } else {
+          _router.push('/notifications');
+        }
+      },
+    );
+  }
+
+  @override
+  void dispose() {
+    _authBloc.close();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     return MultiBlocProvider(
       providers: [
-        BlocProvider<AuthBloc>(create: (context) => sl<AuthBloc>()..add(const AppStarted())),
+        BlocProvider<AuthBloc>.value(value: _authBloc),
         BlocProvider<PostBloc>(create: (context) => sl<PostBloc>()),
         BlocProvider<ChatBloc>(create: (context) => sl<ChatBloc>()),
         BlocProvider<NotificationBloc>(create: (context) => sl<NotificationBloc>()),
+        BlocProvider<StoryBloc>(create: (context) => sl<StoryBloc>()),
       ],
       child: AnnotatedRegion<SystemUiOverlayStyle>(
         value: const SystemUiOverlayStyle(

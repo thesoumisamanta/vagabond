@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:vagabond/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:vagabond/features/search/presentation/bloc/search_bloc.dart';
 import 'package:vagabond/features/search/presentation/bloc/search_event.dart';
 import 'package:vagabond/features/search/presentation/bloc/search_state.dart';
@@ -114,12 +115,19 @@ class _SearchScreenState extends State<SearchScreen> {
                         );
                       }
 
+                      final currentUserId = context.read<AuthBloc>().currentUser?.id;
                       return ListView.builder(
                         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                         itemCount: users.length,
                         itemBuilder: (context, index) {
                           final user = users[index];
-                          return UserListItem(user: user, onTap: () => context.push('/profile/${user.id}'));
+                          final isCurrentUser =
+                              currentUserId != null && currentUserId.isNotEmpty && user.id == currentUserId;
+                          return UserListItem(
+                            user: user,
+                            isCurrentUser: isCurrentUser,
+                            onTap: () => context.push('/profile/${user.id}'),
+                          );
                         },
                       );
                     }

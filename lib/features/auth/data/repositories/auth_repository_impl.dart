@@ -54,10 +54,26 @@ class AuthRepositoryImpl implements AuthRepository {
   @override
   Future<LoginResult> login(String emailOrUsername, String password) async {
     try {
-      final response = await remoteDataSource.login(emailOrUsername: emailOrUsername, password: password);
+      final fcmToken = await _getFcmTokenSafely();
+      final response = await remoteDataSource.login(
+        emailOrUsername: emailOrUsername,
+        password: password,
+        fcmToken: fcmToken,
+      );
       return await _handleTokenResponse(response, fallbackError: 'Invalid credentials');
     } catch (e) {
       rethrow;
+    }
+  }
+
+  @override
+  Future<void> syncFcmToken({String? token}) async {
+    try {
+      final resolved = (token != null && token.isNotEmpty) ? token : await _getFcmTokenSafely();
+      if (resolved == null || resolved.isEmpty) return;
+      await remoteDataSource.updateFcmToken(fcmToken: resolved);
+    } catch (_) {
+      // Non-critical background token sync; never disrupt user flow
     }
   }
 

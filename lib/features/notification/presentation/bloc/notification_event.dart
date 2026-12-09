@@ -1,3 +1,5 @@
+import 'package:vagabond/features/notification/domain/entities/notification.dart';
+
 abstract class NotificationEvent {
   const NotificationEvent();
 }
@@ -31,4 +33,10 @@ class NotificationScreenOpened extends NotificationEvent {
 
 class NotificationScreenClosed extends NotificationEvent {
   const NotificationScreenClosed();
+}
+
+class NotificationReceived extends NotificationEvent {
+  final NotificationEntity notification;
+
+  const NotificationReceived({required this.notification});
 }

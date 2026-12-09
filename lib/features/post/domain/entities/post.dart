@@ -5,6 +5,8 @@ class PostUser {
   final String profilePicture;
   final String accountType;
   final bool isVerified;
+  final bool hasActiveStory;
+  final bool hasUnviewedStory;
 
   const PostUser({
     required this.id,
@@ -13,6 +15,8 @@ class PostUser {
     required this.profilePicture,
     required this.accountType,
     required this.isVerified,
+    this.hasActiveStory = false,
+    this.hasUnviewedStory = false,
   });
 }
 

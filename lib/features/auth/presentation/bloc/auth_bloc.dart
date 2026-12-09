@@ -15,6 +15,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     on<RegisterRequested>(_onRegisterRequested);
     on<LoginRequested>(_onLoginRequested);
     on<GoogleLoginRequested>(_onGoogleLoginRequested);
+    on<SyncFcmTokenRequested>(_onSyncFcmTokenRequested);
     on<AppStarted>(_onAppStarted);
     on<LogoutRequested>(_onLogoutRequested);
     on<DeleteAccountRequested>(_onDeleteAccountRequested);
@@ -56,6 +57,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       if (result.success) {
         final user = await authRepository.getProfile();
         currentUser = user;
+        await authRepository.syncFcmToken();
         emit(AuthProfileSuccess(user: user));
       } else {
         emit(AuthFailure(error: result.message ?? fallbackError));
@@ -92,11 +94,17 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     try {
       final user = await authRepository.getProfile();
       currentUser = user;
+      await authRepository.syncFcmToken();
       emit(AuthAuthenticated(user: user));
     } catch (_) {
       currentUser = null;
       emit(AuthUnauthenticated());
     }
+  }
+
+  Future<void> _onSyncFcmTokenRequested(SyncFcmTokenRequested event, Emitter<AuthState> emit) async {
+    if (currentUser == null) return;
+    await authRepository.syncFcmToken(token: event.token);
   }
 
   Future<void> _onLogoutRequested(LogoutRequested event, Emitter<AuthState> emit) async {

@@ -19,6 +19,7 @@ class NotificationBloc extends Bloc<NotificationEvent, NotificationState> {
     on<DeleteNotificationRequested>(_onDeleteNotificationRequested);
     on<NotificationScreenOpened>(_onNotificationScreenOpened);
     on<NotificationScreenClosed>(_onNotificationScreenClosed);
+    on<NotificationReceived>(_onNotificationReceived);
   }
 
   int _computeBellUnreadCount(List<NotificationEntity> notifications, int serverUnreadCount) {
@@ -182,6 +183,43 @@ class NotificationBloc extends Bloc<NotificationEvent, NotificationState> {
 
   void _onNotificationScreenClosed(NotificationScreenClosed event, Emitter<NotificationState> emit) {
     _isOnNotificationScreen = false;
+  }
+
+  void _onNotificationReceived(NotificationReceived event, Emitter<NotificationState> emit) {
+    final incoming = event.notification;
+    if (_isOnNotificationScreen) {
+      _acknowledgedNotificationIds.add(incoming.id);
+    }
+
+    final currentState = state;
+    if (currentState is NotificationLoadSuccess) {
+      final alreadyExists = currentState.notifications.any((n) => n.id == incoming.id);
+      if (alreadyExists) return;
+
+      final updatedList = [incoming, ...currentState.notifications];
+      final updatedUnread = currentState.unreadCount + (incoming.isRead ? 0 : 1);
+      final updatedBell = _computeBellUnreadCount(updatedList, updatedUnread);
+
+      emit(
+        currentState.copyWith(
+          notifications: updatedList,
+          unreadCount: updatedUnread,
+          bellUnreadCount: updatedBell,
+        ),
+      );
+    } else {
+      final unread = incoming.isRead ? 0 : 1;
+      emit(
+        NotificationLoadSuccess(
+          notifications: [incoming],
+          unreadCount: unread,
+          bellUnreadCount: _isOnNotificationScreen ? 0 : unread,
+          currentPage: 1,
+          totalPages: 1,
+          hasReachedMax: true,
+        ),
+      );
+    }
   }
 }
 

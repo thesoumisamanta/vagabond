@@ -9,13 +9,17 @@ import 'package:vagabond/core/constants/app_strings.dart';
 import 'package:vagabond/core/widgets/custom_snackbar.dart';
 import 'package:vagabond/features/auth/domain/entities/user.dart';
 import 'package:vagabond/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:vagabond/features/search/domain/entities/user_profile.dart';
 import 'package:vagabond/features/search/presentation/bloc/search_bloc.dart';
 import 'package:vagabond/features/search/presentation/bloc/search_event.dart';
 import 'package:vagabond/features/search/presentation/bloc/search_state.dart';
 import 'package:vagabond/features/search/presentation/widgets/private_account_placeholder.dart';
 import 'package:vagabond/features/search/presentation/widgets/profile_header.dart';
 import 'package:vagabond/features/search/presentation/widgets/profile_posts_grid.dart';
+import 'package:vagabond/features/search/presentation/widgets/profile_travel_map.dart';
+import 'package:vagabond/features/story/domain/entities/story.dart';
 import 'package:vagabond/features/story/presentation/widgets/story_highlights_section.dart';
+import 'package:vagabond/features/story/presentation/widgets/story_ring_avatar.dart';
 
 class UserProfileScreen extends StatefulWidget {
   final String userId;
@@ -154,7 +158,13 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
     );
   }
 
-  void _showMoreOptionsSheet(BuildContext context, User user, bool isSelf, bool isFollowing) {
+  void _showMoreOptionsSheet(
+    BuildContext context,
+    User user,
+    bool isSelf,
+    bool isFollowing, {
+    bool isFollowedBy = false,
+  }) {
     showModalBottomSheet<void>(
       context: context,
       backgroundColor: const Color(0xFF0F172A),
@@ -172,12 +182,17 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                   ListTile(
                     leading: const Icon(Icons.edit_outlined, color: Color(0xFF818CF8)),
                     title: const Text(AppStrings.editProfileTitle, style: TextStyle(color: Colors.white)),
-                    onTap: () async {
+                    onTap: () {
                       Navigator.of(sheetContext).pop();
-                      final updated = await context.push<bool>('/edit-profile');
-                      if (updated == true && context.mounted) {
-                        context.read<SearchBloc>().add(GetUserProfileRequested(id: user.id));
-                      }
+                      _pushAndRefreshProfile(context, user.id, '/edit-profile');
+                    },
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.map_outlined, color: Color(0xFF818CF8)),
+                    title: const Text(AppStrings.visitingAreasMenuTitle, style: TextStyle(color: Colors.white)),
+                    onTap: () {
+                      Navigator.of(sheetContext).pop();
+                      _pushAndRefreshProfile(context, user.id, '/visiting-areas');
                     },
                   ),
                   ListTile(
@@ -203,7 +218,9 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                       color: isFollowing ? const Color(0xFFEF4444) : const Color(0xFF818CF8),
                     ),
                     title: Text(
-                      isFollowing ? AppStrings.searchUnfollowButton : AppStrings.searchFollowButton,
+                      isFollowing
+                          ? AppStrings.searchUnfollowButton
+                          : (isFollowedBy ? AppStrings.searchFollowBackButton : AppStrings.searchFollowButton),
                       style: TextStyle(color: isFollowing ? const Color(0xFFEF4444) : Colors.white),
                     ),
                     onTap: () {
@@ -234,10 +251,22 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
     );
   }
 
+  Future<void> _pushAndRefreshProfile(BuildContext context, String userId, String route) async {
+    final updated = await context.push<bool>(route);
+    if (updated == true && context.mounted) {
+      context.read<SearchBloc>().add(GetUserProfileRequested(id: userId));
+    }
+  }
+
   String _subtitleForUser(User user, bool isSelf) {
     if (isSelf) return AppStrings.profileYourProfile;
     if (user.accountType.toLowerCase() == 'business') return AppStrings.profileBusinessAccount;
     return AppStrings.profileVisitingTraveller;
+  }
+
+  bool _resolveIsFollowedBy(UserProfile profile, String? currentUserId) {
+    return profile.isFollowedBy ||
+        (currentUserId != null && currentUserId.isNotEmpty && profile.followingUserIds.contains(currentUserId));
   }
 
   @override
@@ -318,7 +347,13 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                           const SizedBox(width: 8),
                           _TopCircleButton(
                             icon: Icons.more_horiz,
-                            onTap: () => _showMoreOptionsSheet(context, user, isSelf, profile.isFollowing),
+                            onTap: () => _showMoreOptionsSheet(
+                              context,
+                              user,
+                              isSelf,
+                              profile.isFollowing,
+                              isFollowedBy: _resolveIsFollowedBy(profile, context.read<AuthBloc>().currentUser?.id),
+                            ),
                           ),
                         ],
                       ],
@@ -351,6 +386,8 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                         }
 
                         if (profile != null && user != null) {
+                          final currentUserId = context.read<AuthBloc>().currentUser?.id;
+                          final isFollowedBy = _resolveIsFollowedBy(profile, currentUserId);
                           final isPrivateAndNotFollowing = user.isPrivate && !profile.isFollowing && !isSelf;
 
                           return SingleChildScrollView(
@@ -361,11 +398,25 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                                 ProfileHeader(
                                   user: user,
                                   isFollowing: profile.isFollowing,
+                                  isFollowedBy: isFollowedBy,
                                   isSelf: isSelf,
+                                  hasActiveStory: profile.hasActiveStory,
+                                  hasUnviewedStory: profile.hasUnviewedStory,
                                   areasVisitedCount: profile.areasVisitedCount,
                                   mutualFollowersCount: profile.mutualFollowersCount,
                                   mutualFollowers: profile.mutualFollowers,
                                   isPrivateAndNotFollowing: isPrivateAndNotFollowing,
+                                  onAvatarTap: () => openUserStoriesViewer(
+                                    context,
+                                    storyUser: StoryUser(
+                                      id: user.id,
+                                      username: user.username,
+                                      fullName: user.fullName,
+                                      profilePictureUrl: user.profilePictureUrl,
+                                      accountType: user.accountType,
+                                      isVerified: user.isVerified,
+                                    ),
+                                  ),
                                   onFollowersTap: () => context.push('/profile/${user.id}/users-list?type=followers'),
                                   onFollowingTap: () => context.push('/profile/${user.id}/users-list?type=following'),
                                   onFollowToggle: () {
@@ -379,12 +430,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                                   },
                                   onMessageTap: () => context.push('/chat/user/${user.id}'),
                                   onContactTap: () => _showContactSheet(context, user),
-                                  onEditProfileTap: () async {
-                                    final updated = await context.push<bool>('/edit-profile');
-                                    if (updated == true && context.mounted) {
-                                      context.read<SearchBloc>().add(GetUserProfileRequested(id: user.id));
-                                    }
-                                  },
+                                  onEditProfileTap: () => _pushAndRefreshProfile(context, user.id, '/edit-profile'),
                                 ),
                                 Padding(
                                   padding: const EdgeInsets.symmetric(horizontal: 20.0),
@@ -392,6 +438,14 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
                                       if (!isPrivateAndNotFollowing) ...[
+                                        const SizedBox(height: 18),
+                                        ProfileTravelMap(
+                                          places: profile.visitedPlaces,
+                                          isSelf: isSelf,
+                                          onManageTap: isSelf
+                                              ? () => _pushAndRefreshProfile(context, user.id, '/visiting-areas')
+                                              : null,
+                                        ),
                                         const SizedBox(height: 20),
                                         StoryHighlightsSection(userId: user.id),
                                         const SizedBox(height: 24),

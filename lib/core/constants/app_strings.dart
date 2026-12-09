@@ -287,8 +287,32 @@ class AppStrings {
   static const String profileAreasVisitedStat = 'Areas Visited';
   static const String profileContactButton = 'Contact';
   static const String profileMessageButton = 'Message';
+  static const String searchFollowBackButton = 'Follow Back';
+  static const String searchCurrentUserLabel = 'You';
   static const String profileContactTitle = 'Contact Details';
   static const String profileEmailLabel = 'Email';
   static const String profileNoContactInfo = 'No contact details added yet';
   static const String profileCopiedToClipboard = 'Copied to clipboard';
+
+  // Travel Map & Visiting Areas Strings
+  static const String profileTravelJourneyTitle = 'Travel Journey';
+  static const String profileTravelFitAll = 'Fit All';
+  static const String profileTravelEmptyOwn = 'Pin places you visited to map your chronological route';
+  static const String profileTravelEmptyOther = 'No visited places pinned yet';
+  static const String visitingAreasMenuTitle = 'Visiting Areas';
+  static const String visitingAreasTitle = 'Visiting Areas';
+  static const String visitingAreasAddButton = 'Add Visited Area';
+  static const String visitingAreasEditTitle = 'Edit Visited Area';
+  static const String visitingAreasAddTitle = 'Add Visited Area';
+  static const String visitingAreasSearchHint = 'Search place (e.g. Pelling, Puri, Spiti Valley)...';
+  static const String visitingAreasPlaceNameLabel = 'Place Name';
+  static const String visitingAreasPlaceNameHint = 'e.g. Pelling, Sikkim';
+  static const String visitingAreasDateLabel = 'Visit Date';
+  static const String visitingAreasNotesLabel = 'Trip Notes (optional)';
+  static const String visitingAreasNotesHint = 'Memorable spots, trails, or stories...';
+  static const String visitingAreasTapMapHint = 'Search above or tap anywhere on the map to move the locator pin';
+  static const String visitingAreasSaveButton = 'Save Visited Area';
+  static const String visitingAreasEmptyTitle = 'No visiting areas yet';
+  static const String visitingAreasEmptySubtitle =
+      'Add places you have visited with dates to plot your sequential travel route on your profile map.';
 }

@@ -1,5 +1,6 @@
 import 'package:vagabond/features/search/domain/entities/search_user.dart';
 import 'package:vagabond/features/search/domain/entities/user_profile.dart';
+import 'package:vagabond/features/search/domain/entities/visited_place.dart';
 import 'package:vagabond/features/search/domain/repositories/search_repository.dart';
 import 'package:vagabond/features/post/domain/entities/post.dart';
 import 'package:vagabond/features/search/data/datasources/search_remote_datasource.dart';
@@ -61,5 +62,51 @@ class SearchRepositoryImpl implements SearchRepository {
     } catch (e) {
       rethrow;
     }
+  }
+
+  @override
+  Future<List<VisitedPlace>> getMyVisitedPlaces() {
+    return remoteDataSource.getMyVisitedPlaces();
+  }
+
+  @override
+  Future<List<VisitedPlace>> addVisitedPlace({
+    required String name,
+    required double latitude,
+    required double longitude,
+    required DateTime visitedAt,
+    String notes = '',
+  }) {
+    return remoteDataSource.addVisitedPlace(
+      name: name,
+      latitude: latitude,
+      longitude: longitude,
+      visitedAt: visitedAt,
+      notes: notes,
+    );
+  }
+
+  @override
+  Future<List<VisitedPlace>> updateVisitedPlace({
+    required String placeId,
+    required String name,
+    required double latitude,
+    required double longitude,
+    required DateTime visitedAt,
+    String notes = '',
+  }) {
+    return remoteDataSource.updateVisitedPlace(
+      placeId: placeId,
+      name: name,
+      latitude: latitude,
+      longitude: longitude,
+      visitedAt: visitedAt,
+      notes: notes,
+    );
+  }
+
+  @override
+  Future<List<VisitedPlace>> deleteVisitedPlace({required String placeId}) {
+    return remoteDataSource.deleteVisitedPlace(placeId: placeId);
   }
 }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:vagabond/features/auth/domain/entities/user.dart';
 import 'package:vagabond/core/widgets/glass_card.dart';
+import 'package:vagabond/features/story/presentation/widgets/story_ring_avatar.dart';
 
 class UserProfileCard extends StatelessWidget {
   final User user;
@@ -10,27 +11,18 @@ class UserProfileCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final storyStatus = resolveUserStoryStatusSafe(context, userId: user.id);
+
     return GlassCard(
       padding: const EdgeInsets.all(16),
       child: Row(
         children: [
-          Container(
-            padding: const EdgeInsets.all(2),
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(color: const Color(0xFF6366F1), width: 1.5),
-            ),
-            child: CircleAvatar(
-              radius: 26,
-              backgroundColor: const Color(0xFF6366F1).withOpacity(0.2),
-              backgroundImage: user.profilePictureUrl.isNotEmpty ? NetworkImage(user.profilePictureUrl) : null,
-              child: user.profilePictureUrl.isEmpty
-                  ? Text(
-                      user.fullName.isNotEmpty ? user.fullName[0].toUpperCase() : 'U',
-                      style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.white),
-                    )
-                  : null,
-            ),
+          StoryRingAvatar(
+            imageUrl: user.profilePictureUrl,
+            fallbackInitial: user.fullName,
+            radius: 26,
+            hasActiveStory: storyStatus.hasActiveStory,
+            hasUnviewedStory: storyStatus.hasUnviewedStory,
           ),
           const SizedBox(width: 16),
           Expanded(

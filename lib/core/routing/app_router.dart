@@ -18,9 +18,11 @@ import 'package:vagabond/features/post/presentation/screens/add_post_screen.dart
 import 'package:vagabond/features/post/presentation/screens/post_details_screen.dart';
 import 'package:vagabond/features/post/presentation/bloc/post_bloc.dart';
 import 'package:vagabond/features/search/presentation/bloc/search_bloc.dart';
+import 'package:vagabond/features/search/presentation/cubit/visited_places_cubit.dart';
 import 'package:vagabond/features/search/presentation/screens/search_screen.dart';
 import 'package:vagabond/features/search/presentation/screens/user_profile_screen.dart';
 import 'package:vagabond/features/search/presentation/screens/user_list_screen.dart';
+import 'package:vagabond/features/search/presentation/screens/visited_places_screen.dart';
 import 'package:vagabond/features/story/presentation/screens/create_story_screen.dart';
 import 'package:vagabond/core/di/injection_container.dart';
 import 'package:vagabond/features/chat/domain/entities/chat.dart';
@@ -60,6 +62,13 @@ GoRouter appRouter(FirebaseAnalyticsObserver observer) => GoRouter(
       path: '/search',
       builder: (context, state) =>
           BlocProvider<SearchBloc>(create: (context) => sl<SearchBloc>(), child: const SearchScreen()),
+    ),
+    GoRoute(
+      path: '/visiting-areas',
+      builder: (context, state) => BlocProvider<VisitedPlacesCubit>(
+        create: (context) => sl<VisitedPlacesCubit>(),
+        child: const VisitedPlacesScreen(),
+      ),
     ),
     GoRoute(
       path: '/profile/:id',

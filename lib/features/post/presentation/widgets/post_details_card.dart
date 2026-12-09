@@ -1,9 +1,12 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:go_router/go_router.dart';
 import 'package:vagabond/features/post/domain/entities/post.dart';
 import 'package:vagabond/features/dashboard/presentation/home/widgets/video_player_widget.dart';
 import 'package:vagabond/core/constants/app_strings.dart';
+import 'package:vagabond/features/story/domain/entities/story.dart';
+import 'package:vagabond/features/story/presentation/widgets/story_ring_avatar.dart';
 
 class PostDetailsCard extends StatefulWidget {
   final Post post;
@@ -74,71 +77,88 @@ class _PostDetailsCardState extends State<PostDetailsCard> {
                   padding: const EdgeInsets.all(12.0),
                   child: Row(
                     children: [
-                      // Profile Picture
-                      Container(
-                        padding: const EdgeInsets.all(1.5),
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          border: Border.all(color: const Color(0xFF6366F1), width: 1),
-                        ),
-                        child: CircleAvatar(
-                          radius: 18,
-                          backgroundColor: const Color(0xFF6366F1).withOpacity(0.2),
-                          backgroundImage: post.user.profilePicture.isNotEmpty
-                              ? NetworkImage(post.user.profilePicture)
-                              : null,
-                          child: post.user.profilePicture.isEmpty
-                              ? Text(
-                                  post.user.fullName.isNotEmpty ? post.user.fullName[0].toUpperCase() : 'U',
-                                  style: const TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.bold,
-                                    color: Colors.white,
+                      // Profile Picture (with active story highlighter)
+                      Builder(
+                        builder: (context) {
+                          final storyStatus = resolveUserStoryStatusSafe(
+                            context,
+                            userId: post.user.id,
+                            fallbackHasActiveStory: post.user.hasActiveStory,
+                            fallbackHasUnviewedStory: post.user.hasUnviewedStory,
+                          );
+                          return StoryRingAvatar(
+                            imageUrl: post.user.profilePicture,
+                            fallbackInitial: post.user.fullName,
+                            radius: 18,
+                            hasActiveStory: storyStatus.hasActiveStory,
+                            hasUnviewedStory: storyStatus.hasUnviewedStory,
+                            defaultBorderColor: const Color(0xFF6366F1),
+                            defaultBorderWidth: 1,
+                            onTap: () {
+                              if (storyStatus.hasActiveStory) {
+                                openUserStoriesViewer(
+                                  context,
+                                  storyUser: StoryUser(
+                                    id: post.user.id,
+                                    username: post.user.username,
+                                    fullName: post.user.fullName,
+                                    profilePictureUrl: post.user.profilePicture,
+                                    accountType: post.user.accountType,
+                                    isVerified: post.user.isVerified,
                                   ),
-                                )
-                              : null,
-                        ),
+                                  onNoStories: () => context.push('/profile/${post.user.id}'),
+                                );
+                              } else {
+                                context.push('/profile/${post.user.id}');
+                              }
+                            },
+                          );
+                        },
                       ),
                       const SizedBox(width: 10),
                       // Username & Location
                       Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                Text(
-                                  post.user.username,
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 14,
-                                  ),
-                                ),
-                                if (post.user.isVerified) ...[
-                                  const SizedBox(width: 4),
-                                  const Icon(Icons.verified, color: Color(0xFF6366F1), size: 14),
-                                ],
-                              ],
-                            ),
-                            if (post.location.isNotEmpty) ...[
-                              const SizedBox(height: 2),
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () => context.push('/profile/${post.user.id}'),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
                               Row(
                                 children: [
-                                  const Icon(Icons.location_on, color: Colors.white54, size: 10),
-                                  const SizedBox(width: 2),
-                                  Expanded(
-                                    child: Text(
-                                      post.location,
-                                      style: const TextStyle(color: Colors.white54, fontSize: 11),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
+                                  Text(
+                                    post.user.username,
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 14,
                                     ),
                                   ),
+                                  if (post.user.isVerified) ...[
+                                    const SizedBox(width: 4),
+                                    const Icon(Icons.verified, color: Color(0xFF6366F1), size: 14),
+                                  ],
                                 ],
                               ),
+                              if (post.location.isNotEmpty) ...[
+                                const SizedBox(height: 2),
+                                Row(
+                                  children: [
+                                    const Icon(Icons.location_on, color: Colors.white54, size: 10),
+                                    const SizedBox(width: 2),
+                                    Expanded(
+                                      child: Text(
+                                        post.location,
+                                        style: const TextStyle(color: Colors.white54, fontSize: 11),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
                             ],
-                          ],
+                          ),
                         ),
                       ),
                     ],

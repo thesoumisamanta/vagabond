@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:vagabond/core/constants/app_strings.dart';
+import 'package:vagabond/core/services/notification_service.dart';
 import 'package:vagabond/core/widgets/custom_snackbar.dart';
 import 'package:vagabond/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:vagabond/features/chat/domain/entities/chat.dart';
@@ -42,6 +43,7 @@ class _ChatScreenState extends State<ChatScreen> {
     super.initState();
     _activeChatId = widget.chatId;
     _chat = widget.chat;
+    NotificationService.activeChatId = _activeChatId;
     _initializeChat();
   }
 
@@ -56,6 +58,9 @@ class _ChatScreenState extends State<ChatScreen> {
 
   @override
   void dispose() {
+    if (NotificationService.activeChatId == _activeChatId) {
+      NotificationService.activeChatId = null;
+    }
     _messageController.dispose();
     _scrollController.dispose();
     _typingTimer?.cancel();

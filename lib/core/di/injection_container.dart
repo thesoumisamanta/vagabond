@@ -26,10 +26,12 @@ import 'package:vagabond/features/post/data/datasources/post_remote_datasource.d
 import 'package:vagabond/features/post/data/repositories/post_repository_impl.dart';
 import 'package:vagabond/features/post/domain/repositories/post_repository.dart';
 import 'package:vagabond/features/post/presentation/bloc/post_bloc.dart';
+import 'package:vagabond/features/search/data/datasources/place_geocoding_service.dart';
 import 'package:vagabond/features/search/data/datasources/search_remote_datasource.dart';
 import 'package:vagabond/features/search/data/repositories/search_repository_impl.dart';
 import 'package:vagabond/features/search/domain/repositories/search_repository.dart';
 import 'package:vagabond/features/search/presentation/bloc/search_bloc.dart';
+import 'package:vagabond/features/search/presentation/cubit/visited_places_cubit.dart';
 import 'package:vagabond/features/story/data/datasources/story_remote_datasource.dart';
 import 'package:vagabond/features/story/data/repositories/story_repository_impl.dart';
 import 'package:vagabond/features/story/domain/repositories/story_repository.dart';
@@ -134,13 +136,15 @@ Future<void> initDependencyInjection() async {
 
   // Features - Search
   // Data sources
+  sl.registerLazySingleton<PlaceGeocodingService>(() => PlaceGeocodingService());
   sl.registerLazySingleton<SearchRemoteDataSource>(() => SearchRemoteDataSourceImpl(apiClient: sl()));
 
   // Repositories
   sl.registerLazySingleton<SearchRepository>(() => SearchRepositoryImpl(remoteDataSource: sl()));
 
-  // Blocs
+  // Blocs / Cubits
   sl.registerFactory<SearchBloc>(() => SearchBloc(searchRepository: sl()));
+  sl.registerFactory<VisitedPlacesCubit>(() => VisitedPlacesCubit(searchRepository: sl()));
 
   // Features - Story
   // Data sources
